@@ -93,6 +93,10 @@ BLADE_CLEAR = 0.0010                      # The module's x is restrained by the 
 # bench by 12 mm) and 44 mm wide in y (feet clear its sides by 6 mm), and the module overhangs it by 6 mm each
 # side with its centre of mass well inside.
 RISER = {"size": (0.090, 0.044, 0.055), "top_pad": 0.004, "xy": (0.345, -0.215)}
+# The bench everything stands on (x0, x1, y0, y1). At module level so checks/check_layout.py can test the seeds'
+# placements against it: scene.workspace() is the ROBOT's reach and is much larger than the furniture, so passing
+# that says nothing about whether a part is still on the bench. Review M4 widened both placements to +-20 mm.
+BENCH_XY = (-0.30, 0.85, -0.48, 0.48)
 
 RISER_C = 0.044                           # the socket's riser, FIXED and public: the seat plane is published, so
                                           # the module's seated height carries no hidden information
@@ -133,7 +137,11 @@ def make_spec(seed, variant=None):
     spec = {
         "task": TASK_ID, "seed": int(seed), "units": "m", "worktop_z": BENCH_Z,
         "robot_base": [0.0, 0.0, BENCH_Z + 0.012], "clear_top_z": seat_z + MOD_H + 0.05,
-        "base": {"origin_xy": [ORIGIN[0] + j(0.008), ORIGIN[1] + j(0.008)], "yaw_deg": j(2.0),
+        # review M4: the placement was +/-8 mm and +/-2 deg, which a fixed program covered without looking. The turn
+        # stops at +/-6 deg rather than going further because the module already overhangs the riser by 6 mm in y and
+        # the riser's top is 44 mm wide: rotating the module on it by much more walks a bearing land off the edge, so a
+        # bigger turn needs the carry to square the module to the riser before setting it down.
+        "base": {"origin_xy": [ORIGIN[0] + j(0.020), ORIGIN[1] + j(0.020)], "yaw_deg": j(6.0),
                  "riser_c": c, "seat_z": seat_z, "ear_top_z": EAR_TOP, "mass": 0.50,
                  "x": list(BASE_X), "y": list(BASE_Y), "ear_x": list(EAR_X), "ear_y": list(EAR_Y),
                  "flange_x": list(FLANGE_X), "mu_ear": 0.20, "mu_feet": 0.80, "mu": 0.45},
@@ -144,10 +152,13 @@ def make_spec(seed, variant=None):
                  "retention_N": round(2 * 0.892 * pre, 2),              # vertical hold of the two 25-deg flanks
                  "travel_needed": TAN25 * R_RELEASE,                   # 0.70 mm of the 3.0 mm stroke
                  "lift_to_release": R_RELEASE},                         # collinear: ridge lift == lip rise
-        "mat": {"size": list(RISER["size"]), "xy": [RISER["xy"][0] + j(0.01), RISER["xy"][1] + j(0.01)],
+        "mat": {"size": list(RISER["size"]), "xy": [RISER["xy"][0] + j(0.020), RISER["xy"][1] + j(0.020)],
                 "top_z": BENCH_Z + RISER["size"][2], "kind": "module staging riser (rubber-capped steel block)"},
         "station": {"center_xy": [-0.02, 0.60], "top_z": BENCH_Z + 0.30, "opening": [0.25, 0.15], "depth": 0.27},
         "limits": {"base_rise_mm": 2.0, "base_shift_mm": 5.0, "base_tilt_deg": 2.0},
+        # The LEAK TEST's list, not task.toml's hidden_property list. dogs.preload_N stays here because nothing
+        # published may be a function of it, but review M4 moved it out of hidden_property: it only changes how wrong
+        # approaches fail, so card.md section 9 lists it as a parameter that varies.
         "hidden": ["module.rib_below_top (how far the side rib's underside sits below the module's top face)",
                    "dogs.preload_N"],
     }
@@ -188,7 +199,7 @@ def build_scene(A, spec, backdrop=True):
     A.box(ROOT + "/FloorSlab", (0.3, 0.0, -0.005), (5.0, 4.0, 0.01), A.mat("EpoxyGrey", (.32, .34, .36), .4), .001, 1.0)
     A.collider_box(ROOT + "/Ground", (0, 0, -0.025), (20, 20, 0.05), A.pmat("floor", .6, .5))
     top = A.mat("BenchTop", (.74, .75, .77), .35, .6); frame = A.mat("BenchBlue", (.12, .26, .46), .45, .2)
-    x0, x1, y0, y1 = -0.30, 0.85, -0.48, 0.48
+    x0, x1, y0, y1 = BENCH_XY
     A.box(ROOT + "/Bench/Top", ((x0 + x1) / 2, 0, BENCH_Z - 0.02), (x1 - x0, y1 - y0, 0.04), top, .003, .5)
     A.collider_box(ROOT + "/Bench/TopCol", ((x0 + x1) / 2, 0, BENCH_Z - 0.02), (x1 - x0, y1 - y0, 0.04), A.pmat("bench", .5, .45))
     for x in (x0 + 0.04, x1 - 0.04):
@@ -466,18 +477,15 @@ def privileged_observation(env):
                                    "quat_wxyz": np.round(st["quat_wxyz"], 5).tolist(),
                                    "size_m": {"footprint": [0.070, 0.056], "height": MOD_H},
                                    "geometry_mm": {"side_rib": "6 wide (x) x 40 tall, one on each side face, x 10-16 from "
-                                                               "the module's datum edge and y 34-50 from its centre -- the "
-                                                               "SAME y band as the base's ear caps, so one jaw opening "
-                                                               "serves both.  (The y band is given explicitly because "
-                                                               "'16 proud' invited the reader to add 16 to the module's "
-                                                               "28 mm half-width and infer 28-44, which is wrong by 6 mm "
-                                                               "at the inner edge.)  How far its UNDERSIDE sits below the "
-                                                               "module's top face is NOT reported",
+                                                               "the module's datum edge and y 34-50 from its centre (the y "
+                                                               "band is given explicitly: it is not the module's 28 mm "
+                                                               "half-width plus the 16 mm the rib stands proud).  The same "
+                                                               "y band as the base's lug caps.  How far its UNDERSIDE sits "
+                                                               "below the module's top face is NOT reported",
                                                    "latch_lip": "inside a pocket in the underside, 9-17 from the datum edge -- "
                                                                 "the SAME span as the side rib, directly below it; the dog's "
                                                                 "flank overlaps it by 1.5 vertically.  The pocket is closed on "
-                                                                "every side but the bottom, so nothing can reach the lip while "
-                                                                "the module is seated",
+                                                                "every side but the bottom",
                                                    "bearing_land": "two 1.2 mm lands spanning 0-52 from the datum edge",
                                                    "blade_terminals": "flush with the underside, 30-42 from the datum edge"},
                                    "top_face_z": round(float(b["seat_z"]) + MOD_H, 5),
@@ -489,7 +497,8 @@ def privileged_observation(env):
                                                          "cap": "1.5 mm plated cap, low friction"},
                                          "seat_plane_z": round(float(b["seat_z"]), 5),
                                          "note": "NOT bolted down and NOT screwed to its backplate: it is a free body on the "
-                                                 "bench, mass 0.50 kg.  Its only exposed up-facing surfaces are the two ears; "
+                                                 "bench, mass 0.50 kg.  Its only exposed up-facing surfaces are the two lug "
+                                                 "caps; "
                                                  "the module covers the rest of its top; a 6 mm mounting tab reaches out to 86 "
                                                  "from the datum edge at bench level.  The module is held down by TWO spring-"
                                                  "loaded dogs in the seat, 9-17 mm from the datum edge (directly under the side "
@@ -497,12 +506,11 @@ def privileged_observation(env):
                                                  "springs' preload is not reported.  Each dog RESTS on its own inboard stop, "
                                                  "touching the lip with no load; raising the lip cams it outboard, and 1.5 mm "
                                                  "of lift ends the overlap and frees the module -- a position, not a force.  "
-                                                 "The seat plane is 44 mm above the ear plane and is reported."},
+                                                 "The seat plane is 44 mm above the lug-cap plane and is reported."},
                          "rubber_mat": {"center_xy": [round(v, 5) for v in sp["mat"]["xy"]], "size_m": sp["mat"]["size"],
                                         "top_z": round(sp["mat"]["top_z"], 5), "kind": sp["mat"]["kind"],
                                         "note": "the module staging riser: 90 x 44 top, 55 mm proud of the bench.  The "
-                                                "module overhangs it by 6 mm in y, which is deliberate -- a tool that "
-                                                "reaches below the module's underside needs somewhere for that reach to go."},
+                                                "module overhangs it by 6 mm in y."},
                          "bench_top_z": BENCH_Z, "robot_base_xyz": sp["robot_base"],
                          "tool_station_center_xy": sp["station"]["center_xy"], "tool_station_top_z": sp["station"]["top_z"]}}
 

@@ -8,5 +8,5 @@ module by two spring-loaded dogs in its seat that between them retain 14 to 25 N
 takes the base off the bench with it — and the bench is the only thing a single rigid hand can push against. The
 dogs let go geometrically, after 1.5 mm of lift at the module's lip, with no force threshold read anywhere; the
 difficulty is not strength but where the reaction goes. The module's side ribs are the only up-facing feature to
-lift on, the base's two reaction ears the only down-facing one to push on, and how far apart they stand varies from
+lift on, the base's two brass-capped lugs the only down-facing one to push on, and how far apart they stand varies from
 scene to scene and is not reported.

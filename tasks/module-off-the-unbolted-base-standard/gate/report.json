@@ -4,10 +4,10 @@
  "platform": "0.4.0",
  "protocol": "robodiy/0.2",
  "public_seed": 11,
- "started": "2026-12-16T02:03:49",
- "finished": "2026-12-16T02:24:42",
+ "started": "2026-12-16T09:57:50",
+ "finished": "2026-12-16T10:18:45",
  "machine": {
-  "gpu": "NVIDIA RTX 6000 Ada Generation, 575.51.03",
+  "gpu": "NVIDIA GeForce RTX 4090, 575.51.03",
   "cpu": "AMD EPYC 7713 64-Core Processor",
   "cpus": "30",
   "os": "Linux-6.8.0-59-generic-x86_64-with-glibc2.35",
@@ -66,22 +66,22 @@
    "label": "blind_ladder",
    "check": "control blind_ladder.py (privileged): fails",
    "reward": 0.0,
-   "stage_progress": 0.0,
+   "stage_progress": 0.25,
    "trial_minutes": 3.7
   },
   {
    "label": "stock_only",
    "check": "control stock_only.py (privileged): fails",
    "reward": 0.0,
-   "stage_progress": 0.5,
-   "trial_minutes": 5.5
+   "stage_progress": 0.25,
+   "trial_minutes": 5.6
   },
   {
    "label": "wrong_puller",
    "check": "control wrong_puller.py (privileged): fails",
    "reward": 0.0,
    "stage_progress": 0.0,
-   "trial_minutes": 1.9
+   "trial_minutes": 1.8
   },
   {
    "label": "wrong_v",
@@ -91,5 +91,5 @@
    "trial_minutes": 1.9
   }
  ],
- "private_digest": "9eca7bb48d539c7be6aaa42350a772a3719101096dbdb975d77db9182cdef115"
+ "private_digest": "9349bd81711edec1b621fb9d6c680209b34e015a15e95c138c5a6a4c1015ec88"
 }

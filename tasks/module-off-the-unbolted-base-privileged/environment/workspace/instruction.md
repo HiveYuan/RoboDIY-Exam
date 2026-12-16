@@ -11,11 +11,11 @@ Lift the plug-in module off its socket base and stand it on the staging riser, w
 The robot stands at a switchgear assembly bench in a workshop (Isaac Sim 5.1, PhysX: real contacts, gravity on).
 
 - A **socket base** stands on the bench. It is **not bolted down and nothing holds it there but its own weight** —
-  it is a loose part resting on the bench, and `observe()` reports it as not bolted down. Two small brass-capped
-  **reaction ears** stand out from its sides near the bench; apart from those two caps, nothing of the base rises
-  above the plane its seat is on.
+  it is a loose part resting on the bench. That it is not bolted down is a declared property of the scene, stated
+  here in this text: nothing you can read at run time reports it. Two small **brass-capped lugs** stand out from its
+  sides near the bench; apart from those two caps, nothing of the base rises above the plane its seat is on.
 - A grey **plug-in module** is latched on that seat and covers it completely. Two **ribs** stand proud of its side
-  walls, directly above the ears and in the same band along the bench. How far down the module's walls those ribs
+  walls, directly above the lugs and in the same band along the bench. How far down the module's walls those ribs
   sit is **not the same in every scene and is not reported**: nothing you can read gives it to you.
 - The module is held down by **two spring-loaded dogs** in pockets in the base's seat. Their noses stand up into a
   slot in the module's underside and their faces are angled, so the module comes free once its lip has risen past
