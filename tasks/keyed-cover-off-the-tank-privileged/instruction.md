@@ -13,13 +13,15 @@ The robot stands at a steel fitter's bench in a maintenance bay (Isaac Sim 5.1, 
 - A parts-washer tank stands on the bench, bolted down: it does not move. Its machined top plate carries a square
   rebate with a flat floor, and the cast-aluminium access cover sits in that rebate with its top face flush with the
   plate and a narrow gap all round. The cover is a casting, not a flat plate: it has an underside peripheral rim rail
-  and four underside bosses, so it stands on those, and its top face carries cast anti-slip ribs.
+  and four underside bosses, so it stands on those, and its top face carries cast anti-slip ribs. The casting
+  weighs 1.810–1.813 kg — a declared interval, the same in every scene; this instance's own mass is not reported.
 - Four cast pockets are sunk into the cover's top face, one towards each of its four sides. All four mouths look
   identical from above, and each necks part-way down before bottoming out. One opposed pair of them is undercut
   beneath the outboard edge of its neck and will take a load from below; the other pair is plain and will not. What
   lies below a neck cannot be seen from above.
-- The tank and the cover are flooded with degreasing solvent, so every wetted surface of both is slippery. The
-  friction is reported in `observe()`: it is a declared property of the scene, not something hidden.
+- The tank and the cover are flooded with degreasing solvent, so every wetted surface of both is slippery:
+  mu_s 0.05, mu_d 0.045. That is a declared property of the scene, stated here rather than hidden — it is not
+  something you have to discover.
 - A grey bench mat lies on the bench beside the tank. That is where the cover must end up.
 - A grey tool-station cabinet with a black box on top stands next to the bench. The robot starts with its stock
   fingers (T00). At the station the robot gets the stock fingers back (`request_tool T00`) or has one of your designs
@@ -36,11 +38,14 @@ Success is judged on the episode:
   hold it, the TCP is at least 25 mm clear of the cover's box, and its pose changes by less than 1.0 mm/s and 2.0°/s.
 - **Held:** all six conditions above hold at *every* sample of the last 1 s, not only at the final one. A cover still
   settling during that second fails, even if it is correct when the log ends.
-- **Carried without pitching:** while the cover is carried, its tilt about the horizontal axis *perpendicular* to the
-  direction it was lifted along stays within 5°. Tilt about the lift direction itself is not limited. A sample counts
-  as carried only when the cover's top face is more than 60 mm *above* the tank's top plate (flush with it = 0) *and*
-  a tool is still bearing on the cover above 0.5 N. That is a height test, not the same quantity as "off the tank",
-  which is a horizontal clearance. If no sample meets both, there is no window and this condition is not judged.
+- **Carried level:** the cover comes out of the tank flooded with solvent, and its cast pockets and anti-slip ribbing
+  hold that solvent on the top face; tilt it far enough and the solvent goes onto the bench. So while the cover is
+  carried, its tilt from horizontal stays within 12° — in *any* direction, not about one chosen axis. The carry
+  begins the moment the cover comes **out of its rebate** — its underside up to the tank's top plate, an 18 mm rise
+  of the top face — and from then on every sample in which a tool bears on the cover above 0.5 N is judged, however
+  high or low the cover is being held. Taking it down early does not end the carry: the whole way across and down to
+  the mat counts. If the cover never leaves the rebate there is no carry to judge, but then the conditions above
+  have already failed.
 - **Nothing driven into the fixtures:** two separate one-sided caps. Each is the maximum over the episode of the
   median of 3 consecutive 30 Hz samples (a 0.1 s window), never an instantaneous reading, and each is taken per tick
   as the largest single contact rather than the sum across fixtures.
@@ -48,9 +53,6 @@ Success is judged on the episode:
   - **Your tool's or the robot's** force against the machined top plate never exceeds 60 N. This cap watches the tool,
     not the cover: a reaction foot, a prying fulcrum or a jack bearing on the machined sealing face is what it
     measures. The cover's own force on that face is already covered by the 150 N cap above.
-
-  Your tool's force on the *cover* is recorded but deliberately not capped: a tool that engages by opening its jaws
-  necessarily applies the drive's full symmetric squeeze, so a cap there would penalise that mechanism.
 - **Not dropped:** the cover never touches the floor, and its lowest point never goes more than 5 mm below the mat's
   top face at any sample.
 - **Physics integrity:** the cover is a dynamic rigid body with gravity on and not kinematic, and any joint that
@@ -58,20 +60,22 @@ Success is judged on the episode:
 
 None of these conditions holds at the start.
 
-What differs from scene to scene: where the tank and the mat stand on the bench, the cover's rotation in its rebate,
-which opposed pair of pockets is the undercut pair, and how deep that undercut runs. The last two are hidden: they
-are not reported in either mode, and nothing that is reported is a function of either of them — the cover's mass is
-given as a range covering the whole undercut interval for exactly that reason, since the casting gets lighter as the
-undercut deepens.
+What differs from scene to scene: where the tank and the mat stand on the bench, **which way the tank is turned** — the
+rebate, the ribbing across the plate and the cover seated in it all turn with it — the cover's own rotation inside its
+rebate, which opposed pair of pockets is the undercut pair, and how deep that undercut runs. Neither of the last two is
+reported in either mode, and nothing that is reported is a function of either of them: the cover's mass is given as a
+range covering the whole undercut interval for exactly that reason, since the casting gets lighter as the undercut
+deepens. Of those two, only which pair is keyed changes what a solution has to do.
 
 Conventions:
 
 - Units: metres, seconds, degrees. World frame: z up; the robot base is at (0, 0, 0.792), on the bench top.
   Quaternions are (w, x, y, z).
-- `observe()["objects"]["cover"]` reports its pose (centre at mid-height), its plate and overall sizes,
-  `mass_kg_range` (the interval above, identical for every scene — this cover's own mass is not reported), its
-  friction, and the four pocket mouths with their positions and their full depth. The internal shape of a pocket
-  below its neck is not reported.
+- `observe()` reports the robot's own state only: the joint angles, the tool's working point (TCP), the jaw
+  opening, the mounted tool and the wrist force/torque. It carries no `objects` section in this mode — no pose, no
+  size and no mass of the cover, the tank or the mat. The two declared properties above (the friction and the mass
+  interval) are stated in this text and nowhere else; everything else about the parts you find with the cameras,
+  the depth images and touch.
 - `move_hand` moves the working point (TCP) of the mounted tool: for the stock fingers the centre between the pads,
   for your designs the `tcp_mm` of the design. The tool axis points straight down unless you tilt it. With
   `yaw_deg = 0` the jaws close along world y; with `yaw_deg = 90`, along world x. `tilt_deg` rotates the hand about

@@ -80,11 +80,50 @@ UNDERCUT_MIN = 0.0030         # declared undercut-depth interval. ONE source of 
 UNDERCUT_MAX = 0.0045         # privileged_observation publishes the mass range over it, and instruction.md quotes
                               # it. A second copy of these numbers is a number no table regenerates (FINDINGS 24).
 
+# ------------------------------------------------------------------------------- the turn, and the drop zone it sets
+# How far the tank turns on the bench, either way (review K3).  Everything the turn reaches is DERIVED from this one
+# number.  The first cut of K3 set the turn and the mat independently and the mat then could not receive a turned
+# cover at all: gate oracle1 (seed 1, tank at 19.84 deg) put every predicate but `cover_on_mat` at ok, with the worst
+# plate corner 4.51 mm OUTSIDE the mat.  The coupling is now written down and asserted instead of assumed.
+TANK_YAW_MAX = 20.0
+COVER_YAW_JITTER = 0.15       # the cover's own freedom inside the rebate, deg; it adds to the tank's turn
+# Nothing re-squares the cover between the rebate and the mat, so the mat has to take a C_SIDE square turned by up to
+# TANK_YAW_MAX + COVER_YAW_JITTER.  A square of side s turned by th has an axis-aligned half-extent of
+# (s/2)(cos th + sin th): 1.2833x at 20.15 deg, i.e. 28% wider than square-on.  On top of that verify.py wants every
+# plate corner inside the mat by its own margin, and the carry has to land somewhere near the centre.
+_ON_MAT_MARGIN = 0.005        # MIRRORS verify.py TOL["on_mat_margin_mm"].  The two files run in different containers
+                              # and share no module, so checks/check_layout.py asserts that they still agree.
+_PLACE_SLACK = 0.010          # the reference lands 0.98 mm from the mat centre (gate oracle1), so this is 10x over
+_MAT_HALF_NEEDED = ((C_SIDE / 2) * (math.cos(math.radians(TANK_YAW_MAX + COVER_YAW_JITTER))
+                                    + math.sin(math.radians(TANK_YAW_MAX + COVER_YAW_JITTER)))
+                    + _ON_MAT_MARGIN + _PLACE_SLACK)
+MAT_SIDE = 0.350              # stock 350 mm square bench mat, the next size up from _MAT_HALF_NEEDED (169.0 mm half)
+MAT_XY = (0.400, -0.360)      # nominal mat centre; the seed moves it +-20 mm about this. The mat CAMERA is aimed
+                              # from here too, so the two cannot drift apart again - see CAMERAS().
+PLACE_JITTER = 0.020          # how far a seed moves the tank and the mat from their nominal centres, in x and y
+
+# The bench the whole cell stands on (x0, x1, y0, y1). It reached y = -0.50 while the mat was 300 mm deep and centred
+# at -0.300. Review K3 moved the mat out and MAT_SIDE grew it, which put the mat's near edge at -0.555 on the worst
+# jitter: 55 mm of rubber mat hanging off the bench, recorded into a video before it was caught. The bench is a prop,
+# and its depth is per-task in this repository (tasks here run from -0.48 to -0.78), so the prop is what gives.
+# It is NOT derived from the mat -- a bench is its own object - but it has to contain it, and that is asserted rather
+# than left to be noticed in a render. checks/check_layout.py tests every seed's tank and mat against these extents;
+# scene.workspace() must not be used for that, it is the ROBOT's reach and is far larger than the bench.
+BENCH_XY = (-0.30, 0.74, -0.62, 0.40)
+assert BENCH_XY[2] <= MAT_XY[1] - PLACE_JITTER - MAT_SIDE / 2 - 0.040, (
+    "the bench ends at y=%.3f but the mat reaches y=%.3f"
+    % (BENCH_XY[2], MAT_XY[1] - PLACE_JITTER - MAT_SIDE / 2))
+assert MAT_SIDE / 2 >= _MAT_HALF_NEEDED, (
+    "mat %.0f mm cannot receive a %.0f mm cover turned %.2f deg: needs %.1f mm across"
+    % (MAT_SIDE * 1000, C_SIDE * 1000, TANK_YAW_MAX + COVER_YAW_JITTER, 2 * _MAT_HALF_NEEDED * 1000))
+
 
 def make_spec(seed, variant=None):
     rng = np.random.default_rng(7700 + seed)
     j = lambda s: float(rng.uniform(-s, s))
-    tc = [0.420 + j(0.010), 0.120 + j(0.010)]
+    tc = [0.420 + j(PLACE_JITTER), 0.120 + j(PLACE_JITTER)]
+    tank_yaw = j(TANK_YAW_MAX)     # the whole tank turns on the bench: the rebate, the plate and the ribbing with it,
+                                   # so neither the approach direction nor the keyway line can be assumed (review K3)
     lift_axis = "y" if rng.random() < 0.5 else "x"
     d = float(rng.uniform(UNDERCUT_MIN, UNDERCUT_MAX))   # same draw as the literals it replaces: same call, same args
     cover_h = C_PLATE + C_UNDER
@@ -92,19 +131,29 @@ def make_spec(seed, variant=None):
     spec = {
         "task": TASK_ID, "seed": int(seed),
         "units": "m", "worktop_z": BENCH_Z, "robot_base": [0.0, 0.0, BENCH_Z + 0.012], "clear_top_z": TANK_TOP + 0.22,
-        "tank": {"center_xy": tc, "top_z": TANK_TOP, "plate": [0.420, 0.340], "plate_t": TANK_PLATE_T,
+        "tank": {"center_xy": tc, "yaw_deg": tank_yaw, "top_z": TANK_TOP, "plate": [0.420, 0.340],
+                 "plate_t": TANK_PLATE_T,
                  "rebate": REBATE, "rebate_floor_z": rebate_floor, "body_bottom_z": BENCH_Z,
                  "wetted_mu": COVER_MU},
         "cover": {"side": C_SIDE, "plate_t": C_PLATE, "under_h": C_UNDER, "height": cover_h, "rail_w": C_RAIL_W,
                   "rib": [C_RIB_W, C_RIB_H, C_RIB_P], "mu": COVER_MU,
                   "pocket_radius": P_RAD, "pocket_mouth": [P_ALONG, P_ACROSS], "neck_depth": P_NECK,
                   "pocket_depth": P_DEPTH, "boss": [B_ALONG, B_ACROSS],
-                  "yaw_deg": j(0.15), "clearance_per_side": (REBATE - C_SIDE) / 2,
+                  "yaw_deg": j(COVER_YAW_JITTER), "clearance_per_side": (REBATE - C_SIDE) / 2,
                   "lift_axis": lift_axis, "undercut_depth": d},
-        "mat": {"center_xy": [0.400 + j(0.010), -0.300 + j(0.010)], "size": [0.320, 0.300], "t": 0.002,
+        # The mat sits 60 mm further from the tank than it did before review K3: at 20 deg of tank yaw the plate's
+        # corner swings 62 mm further in -y (0.210 sin20 + 0.170 cos20 = 231.6 mm of half-extent against 170 mm
+        # square-on), and with both placements free to 20 mm the old centre left the two overlapping.  Its SIZE is
+        # derived, not chosen: see MAT_SIDE.  It was 320 x 300 while the tank stood square, which a turned cover
+        # overruns in y by 4.5 mm.
+        "mat": {"center_xy": [MAT_XY[0] + j(PLACE_JITTER), MAT_XY[1] + j(PLACE_JITTER)],
+                "size": [MAT_SIDE, MAT_SIDE], "t": 0.002,
                 "top_z": BENCH_Z + 0.002, "mu": 0.75},
         "station": {"center_xy": [-0.02, 0.60], "top_z": BENCH_Z + 0.30, "opening": [0.25, 0.15], "depth": 0.27},
         "limits": {"cover_contact_N": 150.0, "tank_plate_contact_N": 60.0},
+        # The LEAK TEST's list, not task.toml's hidden_property list. undercut_depth stays here because the published
+        # mass must not be a function of it (the casting gets lighter as the undercut deepens), even though review K3
+        # moved it out of hidden_property: nothing a solution does depends on its value.
         "hidden": ["cover.lift_axis (which opposed pocket pair is the keyway pair)", "cover.undercut_depth"],
     }
     spec["cover"]["mass"] = round(cover_mass(spec), 4)
@@ -317,7 +366,7 @@ def build_scene(A, spec, backdrop=True):
                      S.TEX + "/ambientCG/Metal029_2K-JPG/Metal029_2K-JPG_Roughness.jpg",
                      S.TEX + "/ambientCG/Metal029_2K-JPG/Metal029_2K-JPG_NormalGL.jpg", uv=(2, 2), tint=(.75, .77, .80))
     frame = A.mat("BenchOrange", (.80, .35, .06), .45, .2)
-    x0, x1, y0, y1 = -0.30, 0.74, -0.50, 0.40
+    x0, x1, y0, y1 = BENCH_XY
     A.box(ROOT + "/Bench/Top", ((x0 + x1) / 2, (y0 + y1) / 2, BENCH_Z - 0.02), (x1 - x0, y1 - y0, 0.04), top, .003, .5)
     A.collider_box(ROOT + "/Bench/TopCol", ((x0 + x1) / 2, (y0 + y1) / 2, BENCH_Z - 0.02), (x1 - x0, y1 - y0, 0.04),
                    A.pmat("bench", .5, .45))
@@ -345,7 +394,8 @@ def add_tank(A, spec):
     wet = A.mat("SolventWet", (.52, .56, .58), .12, .6)
     pm = A.pmat("tank_steel", .45, .40, "min")
     pw = A.pmat("tank_wet", t["wetted_mu"], t["wetted_mu"] - .005, "min")
-    P = ROOT + "/Tank"; A.xform(P, (cx, cy, 0.0))
+    # every child below is in TANK-LOCAL coordinates, so the whole assembly turns with this one xform
+    P = ROOT + "/Tank"; A.xform(P, (cx, cy, 0.0), t["yaw_deg"])
     # tank body: four walls (visual + collider) standing on the bench, closed by the rebate floor above
     wall = 0.016
     for nm, c, s in (("Wx-", (-px / 2 + wall / 2, 0, (zb + zp) / 2), (wall, py, zp - zb)),
@@ -395,7 +445,9 @@ def add_cover(A, spec):
     cv = spec["cover"]; t = spec["tank"]; cx, cy = t["center_xy"]
     zc = t["rebate_floor_z"] + cv["height"] / 2 + 0.0002          # 0.2 mm settle gap
     PB = PARTS["cover"]
-    S._rigid(A, PB, (cx, cy, zc), cv["yaw_deg"], cv["mass"])
+    # cv["yaw_deg"] is the cover's rotation WITHIN its rebate (the 0.7 mm perimeter clearance permits no more);
+    # its world yaw is that plus the tank's, because the rebate turned with the tank.
+    S._rigid(A, PB, (cx, cy, zc), t["yaw_deg"] + cv["yaw_deg"], cv["mass"])
     PhysxSchema.PhysxRigidBodyAPI(A.stage.GetPrimAtPath(PB)).CreateEnableSpeculativeCCDAttr(True)
     pm = A.pmat("cover_wet", cv["mu"], cv["mu"] - .005, "min")
     castv = A.mat("CoverCast", (.60, .62, .63), .45, .35)
@@ -514,11 +566,10 @@ def privileged_observation(env):
                          "identical 44 x 13 mm mouths, 12.5 mm deep. The internal shape of a pocket below its neck is "
                          "not reported, and neither is THIS cover's mass: the cast mass falls as the hidden undercut "
                          "deepens, so an exact figure would give the depth away. The range spans the whole declared "
-                         "undercut interval. Measure the depth if you need it - driving the jaws open inside a "
-                         "pocket runs the bosses outward until they bottom, and set_jaws reports the opening it "
-                         "reached. Every wetted surface is solvent-flooded, mu 0.05.")}},
+                         "undercut interval. Every wetted surface is solvent-flooded, mu 0.05.")}},
             "fixtures": {"tank": {
-                    "center_xy": [round(v, 5) for v in t["center_xy"]], "top_plate_z": round(t["top_z"], 5),
+                    "center_xy": [round(v, 5) for v in t["center_xy"]], "yaw_deg": round(t["yaw_deg"], 3),
+                    "top_plate_z": round(t["top_z"], 5),
                     "top_plate_size": t["plate"], "rebate_size": t["rebate"],
                     "rebate_floor_z": round(t["rebate_floor_z"], 5),
                     "cover_perimeter_clearance_per_side": round(cv["clearance_per_side"], 5),
@@ -559,5 +610,13 @@ def CAMERAS(spec):
     return {
         "overview": MAIN_CAM,
         "tank": ((0.59, -0.07, 1.07), (0.420, 0.120, TANK_TOP), 36.0),
-        "mat": ((0.55, -0.47, 0.95), (0.400, -0.300, BENCH_Z + 0.01), 38.0),
+        # DERIVED from the mat, not written out. The literal that used to stand here -- eye (0.55, -0.47, 0.95),
+        # target (0.400, -0.300) -- was placed 20 mm outside the old 300 mm mat's near edge and aimed at its centre.
+        # Review K3 moved the mat 60 mm in -y and MAT_SIDE grew it to 350 mm, which left that eye INSIDE the new
+        # mat's own footprint (-0.535..-0.185), looking across it rather than at it. The expressions below reproduce
+        # the old camera exactly for the old mat (+150 mm in x, half-extent + 20 mm standoff in -y, +170 mm in z,
+        # target 10 mm above the bench) and now track it. Same lesson as MAT_SIDE: a number that has to follow
+        # another number is computed from it, not copied next to it.
+        "mat": ((MAT_XY[0] + 0.150, MAT_XY[1] - (MAT_SIDE / 2 + 0.020), BENCH_Z + 0.170),
+                (MAT_XY[0], MAT_XY[1], BENCH_Z + 0.010), 38.0),
     }

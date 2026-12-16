@@ -20,7 +20,11 @@ robot = "Franka Panda, one arm, fixed base"
 diy = 1                                   # tools the reference solution prints
 tool_changes = 1                          # tool changes in the reference solution
 stages = ["cover out of the rebate", "cover clear of the tank", "cover on the mat", "done"]
-hidden_property = ["which opposed pair of the four cast pockets is the keyway pair (the x pair or the y pair; all four mouths are identical 44 x 13 mm rectangles and the undercut hides under the outboard edge of the neck)", "the undercut depth inside the keyway pockets (3.0-4.5 mm)"]
+# The undercut depth (3.0-4.5 mm) also varies per seed but is NOT listed here: nothing a solution does depends on the
+# value (a boss that engages 3.0 mm engages 4.5 mm, and the reference never reads it), so card.md section 9 lists it as
+# a parameter that varies instead of claiming it as a property to be discovered. scene.py still carries it in
+# spec["hidden"], which is the leak test -- the published mass must not be a function of it.
+hidden_property = ["which opposed pair of the four cast pockets is the keyway pair (the x pair or the y pair; all four mouths are identical 44 x 13 mm rectangles and the undercut hides under the outboard edge of the neck)"]
 public_seed = 11                          # the task's scene in this repository (115/120 merged tasks use 11)
 sim_budget_s = 900                        # simulated seconds per episode
 # max_prints = 3                          # prints per episode; 4 only if the reference needs a fourth tool

@@ -4,11 +4,11 @@
  "platform": "0.4.0",
  "protocol": "robodiy/0.2",
  "public_seed": 11,
- "started": "2026-12-15T07:53:03",
- "finished": "2026-12-15T08:07:07",
+ "started": "2026-12-16T12:29:42",
+ "finished": "2026-12-16T12:45:20",
  "machine": {
-  "gpu": "NVIDIA GeForce RTX 3090, 575.51.03",
-  "cpu": "AMD EPYC 7502 32-Core Processor",
+  "gpu": "NVIDIA GeForce RTX 4090, 575.51.03",
+  "cpu": "AMD EPYC 7713 64-Core Processor",
   "cpus": "30",
   "os": "Linux-6.8.0-59-generic-x86_64-with-glibc2.35",
   "harbor": "0.28.0"
@@ -26,6 +26,9 @@
   "stages of verify.py = [metadata] stages": {
    "ok": true
   },
+  "control low_carry_hook.py (privileged): fails": {
+   "ok": true
+  },
   "control stock_only.py (privileged): fails": {
    "ok": true
   },
@@ -40,36 +43,43 @@
    "check": "reference solution (privileged): succeeds twice, same final state",
    "reward": 1.0,
    "stage_progress": 1.0,
-   "trial_minutes": 3.9
+   "trial_minutes": 2.4
   },
   {
    "label": "oracle2",
    "check": "reference solution (privileged): succeeds twice, same final state",
    "reward": 1.0,
    "stage_progress": 1.0,
-   "trial_minutes": 3.7
+   "trial_minutes": 2.3
   },
   {
    "label": "nop",
    "check": "nothing done (Harbor nop, standard): fails",
    "reward": 0.0,
    "stage_progress": 0.0,
-   "trial_minutes": 1.3
+   "trial_minutes": 1.0
+  },
+  {
+   "label": "low_carry_hook",
+   "check": "control low_carry_hook.py (privileged): fails",
+   "reward": 0.0,
+   "stage_progress": 0.25,
+   "trial_minutes": 2.7
   },
   {
    "label": "stock_only",
    "check": "control stock_only.py (privileged): fails",
    "reward": 0.0,
    "stage_progress": 0.0,
-   "trial_minutes": 1.6
+   "trial_minutes": 4.2
   },
   {
    "label": "wrong_tool_hook",
    "check": "control wrong_tool_hook.py (privileged): fails",
    "reward": 0.0,
    "stage_progress": 0.25,
-   "trial_minutes": 3.1
+   "trial_minutes": 2.4
   }
  ],
- "private_digest": "30394af3347d74716ee60048ed36a693e8f421bad7a643b42345f7971d7cdf55"
+ "private_digest": "aa7eb56ced8af8da012dcd8d9a505b62c391fc8482ae8ef6d1a5851b169713a1"
 }

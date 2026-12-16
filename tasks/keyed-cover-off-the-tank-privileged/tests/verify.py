@@ -6,9 +6,9 @@ calls verify(record_dir) on the record the robot service wrote.
 Success = the cast access cover is OFF the tank (its centre well outside the rebate), lying FLAT and FULLY on the
 grey bench mat and resting on it, RELEASED (no robot/tool contact above 0.5 N) and STILL - stillness measured from
 pose finite differences of the 30 Hz log, never from PhysX velocity read-back - held for the last >= 1 s, with the
-cover never having touched the floor, CARRIED WITHOUT PITCHING (<= 5 deg about the axis perpendicular to the lift
-axis, over the carry window - the one predicate that reads the mechanism and not the end state; see the long note
-beside it), plus two one-sided damage caps (median of 3 consecutive 30 Hz samples, i.e. a 0.1 s window, never an
+cover never having touched the floor, CARRIED LEVEL (total tilt <= 12 deg over the carry window, which opens once
+the cover is clear of its rebate and a tool still bears on it - the one predicate that reads the mechanism and not
+the end state; see the long note beside it), plus two one-sided damage caps (median of 3 consecutive 30 Hz samples, i.e. a 0.1 s window, never an
 instantaneous reading and never a two-sided band) and physics integrity.
 
 Stages (in order, each a state of the world): cover out of the rebate (its underside up to the tank's top
@@ -32,13 +32,15 @@ TOL = {
     "contact_eps_N": 0.5,            # speculative contacts below this are not contacts
     "release_clear_mm": 25.0,        # TCP clear of the cover's bounding box
     "hold_s": 1.0,                   # of the platform's 2.0 s post-finish hold, which live.py:264 makes conditional
-    "carry_pitch_max_deg": 5.0,      # pitch about the axis perpendicular to the lift axis, over the carry window
+    "carry_tilt_max_deg": 12.0,      # TOTAL tilt from horizontal over the carry window (both axes; see the note)
     "fixture_force_cap_N": 150.0,    # one-sided damage cap, median of 3 consecutive 30 Hz samples
     "plate_force_cap_N": 60.0,
     "median_window": 3,
-    "out_of_rebate_mm": 18.0,        # stage 1. cover_above_tank_mm is the TOP-FACE rise (scene.py extra_state);
-                                     # the cover is 18.0 mm tall in an 18 mm rebate, so this is exactly the rise at
-                                     # which its underside reaches the tank's top face. At 10 mm it is still 8 mm in.
+    "out_of_rebate_mm": 18.0,        # stage 1, AND the event that opens the carry window. cover_above_tank_mm is
+                                     # the TOP-FACE rise (scene.py extra_state); the cover is 18.0 mm tall in an
+                                     # 18 mm rebate, so this is exactly the rise at which its underside reaches the
+                                     # tank's top face. At 10 mm it is still 8 mm in. One event, one constant: the
+                                     # window does NOT get a height of its own, see the note beside it.
 }
 STAGES = ["cover out of the rebate", "cover clear of the tank", "cover on the mat", "done"]
 # Static fixtures the cover must not be driven into hard: the machined rebate and top plate (prying the cover out
@@ -137,7 +139,13 @@ def predicates_at(row, spec):
     st = row["parts"]["cover"]; c = np.array(st["pos"], float)
     out = {}
     tx, ty = t["center_xy"]; r2 = t["rebate"] / 2
-    off = 1000.0 * (max(abs(c[0] - tx), abs(c[1] - ty)) - r2)
+    # The rebate is a square in the TANK's frame and the tank is turned on the bench (spec tank.yaw_deg), so the
+    # clearance is measured there: a world-axis box test would call the cover clear while it still sat over a
+    # rotated corner of the rebate. Older records carry no yaw; 0.0 then reproduces the original test exactly.
+    th = math.radians(t.get("yaw_deg", 0.0)); cth, sth = math.cos(th), math.sin(th)
+    dx, dy = c[0] - tx, c[1] - ty
+    lx, ly = cth * dx + sth * dy, -sth * dx + cth * dy
+    off = 1000.0 * (max(abs(lx), abs(ly)) - r2)
     out["cover_off_tank"] = {"ok": bool(off >= TOL["off_tank_margin_mm"]),
                              "centre_clear_of_rebate_mm": round(off, 2)}
     mx, my = m["center_xy"]; sx, sy = m["size"]
@@ -224,47 +232,79 @@ def verify(ep_dir):
     # ---- carried attitude. THE PREDICATE THIS TASK TURNS ON, and the only one that reads the mechanism rather
     # than the end state. Every other predicate describes where the cover finishes, and a one-point rigid hook can
     # finish there: the `wrong_tool_hook` control reaches the mat, flat, released and still if its descent is
-    # continued the way the Oracle's is. What a single engagement point cannot do is carry the cover without
-    # PITCHING about the axis perpendicular to the lift axis, because one point cannot react the moment of a
-    # 240 mm casting hanging off it. Two opposed points can, and that is the whole argument of this task; it was
-    # measured here from the start and, until this predicate existed, not enforced.
+    # continued the way the Oracle's is. What a single engagement point cannot do is carry the cover LEVEL, because
+    # one point cannot react the moment of a 240 mm casting hanging off it. Two opposed points can, and that is the
+    # whole argument of this task.
     #
-    #   two-point key  0.06-0.22 deg median, 0.32 deg worst   (16 Oracle episodes, both keyway orientations)
-    #   one-point hook 38.17 deg median, 43.75 deg worst      (controls/wrong_tool_hook.py, same practice seed)
+    #   two-point key  0.06-0.22 deg median pitch, 0.32 deg worst; 6.73-7.33 deg of roll about the keyway line
+    #   one-point hook 38.17 deg median, 43.75 deg worst          (controls/wrong_tool_hook.py, same practice seed)
     #
-    # Threshold 5.0 deg, placed above the worst case a LEGITIMATE two-point design could show rather than midway
-    # between the two measurements. Each boss moves inside a cavity 6.0 mm tall (lip underside at 6.5 mm depth to
-    # the pocket floor at 12.5 mm, P_NECK..P_DEPTH), so a boss of section height t has 6.0 - t mm of free travel --
-    # 6.0 mm is the PER-BOSS RANGE, not the differential. Pitch needs the two points to move vertically in OPPOSITE
-    # directions, so the differential is TWICE the per-boss travel, across the 160 mm separating an opposed pair
-    # (2 x the 80 mm pocket radius, not the 80 mm half-span):
+    # THE WINDOW IS NOT A HEIGHT. A sample is part of the carry when a tool bears on the cover and the cover is OUT
+    # OF ITS REBATE: the stage-1 condition, LATCHED. Once the cover's underside has passed the tank's top face it
+    # does not go back in, so from that instant every sample a tool bears on is judged - at any height, the descent
+    # to the mat included.
+    #
+    # Two earlier versions were both a fixed height and both had the same hole. "More than 60 mm above the plate"
+    # reused off_tank_margin_mm, a HORIZONTAL clearance, as a HEIGHT (review K2). Replacing it with "more than
+    # 20 mm" gave the height a constant of its own but kept the SHAPE of the mistake, and the gate said so: the
+    # mat's top is 118 mm BELOW the plate on the public seed, so a carry never has to rise. A hook can lift the
+    # cover just out of the 18 mm rebate, take it over the tank's edge and DOWN to the mat, and under either
+    # threshold the samples that matter sit below the window while the predicate passes on what is left. A window
+    # bounded by a height can always be walked under; one bounded by an event the carry cannot avoid cannot.
+    #
+    # It reuses out_of_rebate_mm instead of taking a constant of its own, and that is the point, not an oversight:
+    # "out of the rebate" is ONE event with ONE number - 18.0 mm, the rebate's depth, which is also the cover's own
+    # height, hence the top-face rise at which its underside reaches the plate - and stage 1 and this window are the
+    # same test of it. A separate constant here would be a second copy of the rebate depth, free to drift from it.
+    # What must never return is the original error: off_tank_margin_mm is a horizontal clearance and must never
+    # again be read as a height.
+    #
+    # Below that rise the cover is still in the pocket and legitimately tilted while being worked out, so the window
+    # is shut. If the cover never leaves the rebate at all there is no window and the predicate passes vacuously -
+    # harmlessly, because stage 1 and cover_off_tank have then already failed the episode.
+    #
+    # TOTAL TILT, not pitch alone. The cap is a property of the COVER, not of the reference's tool: the casting
+    # comes out of the tank solvent-flooded and its top face holds that solvent in two features - the cast
+    # anti-slip ribbing (2.5 mm relief at 12 mm pitch, so 9.5 mm channels) and the four cast pockets (44 x 13 mm
+    # mouths, standing full to the neck at 6.5 mm). A brim-full channel of depth h and width w begins to shed at
+    # atan(2h/w): the ribbing at atan(5.0/9.5) = 27.8 deg, a pocket across its 44 mm axis at atan(13.0/44) =
+    # 16.5 deg. The pockets are the binding feature, so the cover starts losing solvent onto the bench at about
+    # 16.5 deg of tilt in ANY direction, which is why this cap is two-sided about both axes where the old
+    # pitch-only cap left roll free for no stated reason.
+    #
+    # 12.0 deg sits below that and above everything a legitimate two-point design can show. Each boss moves inside
+    # a cavity 6.0 mm tall (lip underside at 6.5 mm depth to the pocket floor at 12.5 mm, P_NECK..P_DEPTH), so a
+    # boss of section height t has 6.0 - t mm of free travel -- 6.0 mm is the PER-BOSS RANGE, not the differential.
+    # Pitch needs the two points to move vertically in OPPOSITE directions, so the differential is TWICE the
+    # per-boss travel, across the 160 mm separating an opposed pair (2 x the 80 mm pocket radius):
     #
     #   Oracle boss, 3.0 mm section          travel 3.0/boss   differential 6.0 mm    atan(6.0/160)  = 2.15 deg
     #   thinnest printable boss, 1.2 mm      travel 4.8/boss   differential 9.6 mm    atan(9.6/160)  = 3.43 deg
     #   zero-thickness limit                 travel 6.0/boss   differential 12.0 mm   atan(12.0/160) = 4.29 deg
     #
-    # 5.0 deg clears even the unbuildable limit and clears the thinnest boss the printer accepts by 1.46x. These
-    # are kinematic bounds on what the pockets PERMIT; gravity loads both lips in a hanging carry and holds both
-    # bosses at the top of their travel, which is why the Oracle measures 0.318 deg, an order below its own 2.15.
-    #
-    # PITCH, not total tilt: the legitimate solution carries at 6.73-7.33 deg of ROLL about the lift axis, which is
-    # a free mode (see the card) and would leave only a 5x separation on a tilt test. The decomposition in
-    # carry_attitude() separates them and gives 119x.
-    #
-    # Scoped to the CARRY: a cover is legitimately tilted while it is being levelled and seated, and legitimately
-    # tilted before it leaves the rebate. If the cover was never carried - never lifted clear while held - the
-    # predicate passes vacuously, because there is then no engagement to judge and the geometric predicates have
-    # already failed the episode.
-    carry = [r for r in trace if r.get("cover_above_tank_mm", 0.0) > TOL["off_tank_margin_mm"]
-             and _tool_force_on(r, "cover") > TOL["contact_eps_N"]]
+    # Roll about the line THROUGH the two points is a mode the pockets cannot constrain at all (neither point moves
+    # vertically), so it is set by the tool's own grip: the reference measures 6.73-7.33 deg. A two-point design is
+    # therefore bounded at about sqrt(4.29^2 + 7.33^2) = 8.5 deg of total tilt even at the unbuildable limit. The
+    # cap clears that by 1.41x, sits 1.37x below the 16.5 deg spill angle, and is 3.2x below the 38.17 deg a
+    # one-point hook shows. The pitch/roll decomposition that used to BE the predicate is kept below as a
+    # diagnostic, because it is still the clearest evidence of which mechanism carried the cover.
+    t_out = next((r["t"] for r in trace
+                  if r.get("cover_above_tank_mm", 0.0) >= TOL["out_of_rebate_mm"]), None)
+    carry = ([] if t_out is None else
+             [r for r in trace if r["t"] >= t_out and _tool_force_on(r, "cover") > TOL["contact_eps_N"]])
     att = carry_attitude(carry, spec)
-    pitch = att.get("carry_pitch_about_perp_max_deg")
-    carried_level = {"ok": bool(pitch is None or pitch <= TOL["carry_pitch_max_deg"]),
-                     "carry_samples": len(carry), "cap_deg": TOL["carry_pitch_max_deg"],
-                     "max_pitch_about_perp_deg": pitch,
-                     "median_pitch_about_perp_deg": att.get("carry_pitch_about_perp_median_deg"),
+    tilts = sorted(tilt_deg(r["parts"]["cover"]["quat_wxyz"]) for r in carry)
+    tilt_max = round(tilts[-1], 3) if tilts else None
+    carried_level = {"ok": bool(tilt_max is None or tilt_max <= TOL["carry_tilt_max_deg"]),
+                     "carry_samples": len(carry), "cap_deg": TOL["carry_tilt_max_deg"],
+                     "window": "a tool bears on the cover, from the sample the cover left its rebate",
+                     "window_opens_t_s": round(t_out, 3) if t_out is not None else None,
+                     "max_tilt_deg": tilt_max,
+                     "median_tilt_deg": round(tilts[len(tilts) // 2], 3) if tilts else None,
+                     "max_pitch_about_perp_deg_diagnostic_only": att.get("carry_pitch_about_perp_max_deg"),
                      "max_roll_about_lift_axis_deg_diagnostic_only": att.get("carry_roll_about_keyway_max_deg"),
-                     "note": ("no carry window: the cover was never held clear of the tank"
+                     "note": (("the cover never left its rebate, so there is no carry to judge"
+                               if t_out is None else "the cover left its rebate but no tool bore on it afterwards")
                               if not carry else None)}
 
     parts = audit.get("parts", {}); joints = audit.get("joints_referencing_parts", [])
@@ -273,7 +313,7 @@ def verify(ep_dir):
     preds = {
         **{k: final[k] for k in CORE},
         "hold_1s_final": {"ok": bool(hold_ok), "window_s": round(span, 3), "first_violation": bad},
-        "cover_carried_without_pitching": carried_level,
+        "cover_carried_level": carried_level,
         "cover_not_driven_into_fixtures": {"ok": bool(fix_med <= TOL["fixture_force_cap_N"]),
                                            "median_0p1s_max_N": round(fix_med, 2),
                                            "cap_N": TOL["fixture_force_cap_N"],
@@ -303,13 +343,13 @@ def verify(ep_dir):
         w = trace[i_0:i_pk + 1] or trace[i_pk:i_pk + 1]
         wn = max((r.get("lift_normal_N", 0.0) for r in w), default=0.0)
         wf = max((r.get("lift_friction_N", 0.0) for r in w), default=0.0)
-        # The CARRY window is the one the card leads with: every sample in which the cover is clear of the tank by
-        # more than the cover_off_tank threshold and still held, so its weight is the only load in the path and the
-        # numbers are sustained rather than transient. The lift window above still catches the load-transfer spike
+        # The CARRY window is the one the card leads with, and the same one cover_carried_level is judged over:
+        # every sample from the cover leaving its rebate in which a tool still bears on it, so its weight is the
+        # only load in the path and the numbers are sustained rather than transient. The lift window above still catches the load-transfer spike
         # as the cover's weight moves from the rebate floor onto the lips (~0.7 s, 28x the weight on seed 4), which
         # is solver stiffness at contact closure and is reported but not led with.
-        car = [r for r in trace if r.get("cover_above_tank_mm", 0.0) > TOL["off_tank_margin_mm"]
-               and _tool_force_on(r, "cover") > TOL["contact_eps_N"]]
+        car = ([] if t_out is None else
+               [r for r in trace if r["t"] >= t_out and _tool_force_on(r, "cover") > TOL["contact_eps_N"]])
         if car:
             cn = sorted(r.get("lift_normal_N", 0.0) for r in car)
             cf = sorted(r.get("lift_friction_N", 0.0) for r in car)
