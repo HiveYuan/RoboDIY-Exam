@@ -5,7 +5,7 @@
 | Setting / robot | Industrial (maintenance bench) / Franka Panda, one arm, fixed base |
 | Simulator | Isaac Sim 5.1, PhysX 5 (CPU dynamics, 240 Hz, TGS) |
 | DIY | ×2 (a short feeler to measure with, then one rung of the wrench ladder); 2 tool changes |
-| Hidden property | how far the ledge reaches past the screw (55–95 mm) and how wide the channel from its edge to the wall is (155–175 mm) |
+| Hidden property | how far the ledge reaches past the screw (55–83 mm) and how wide the channel from its edge to the wall is (155–175 mm) |
 | Author | Yuan Liu |
 
 ## 1. Scenario
@@ -26,7 +26,7 @@ while its cavity is 6.0 mm deep.
 Over the screw reaches a **ledge**: a steel shelf 150 mm long and only **60 mm wide**, 8 mm thick, carried by **one
 upright** at the plate's −x end and cantilevered so that it covers the screw, open on its +x, +y and −y sides.
 Its underside sits **38 mm** above the screw head's top face and that height is **published**: it is the premise,
-not the secret. What is hidden is how far the shelf reaches past the screw (55–95 mm). Beyond its near edge
+not the secret. What is hidden is how far the shelf reaches past the screw (55–83 mm). Beyond its near edge
 stands a **wall** 16 mm thick and 120 mm tall; the gap from that edge across to the wall is the second hidden
 length (155–175 mm). The shelf is narrow for a reason given in §3.
 
@@ -51,12 +51,20 @@ from a hand that is not on it.
 The second half is **measure then print**, and it rests on the arm's length being bounded from *both* sides by two
 **independently drawn** hidden lengths:
 
-- how far the shelf reaches past the screw, 55–95 mm, sets the **shortest** arm that gets the hand out from under it
-- how wide the channel from that edge across to the wall is, 155–175 mm, sets the **longest** arm that still fits
+- how far the shelf reaches past the screw, 55–83 mm, sets the **shortest** arm that gets the hand out from under it
+- how wide the channel from that edge across to the wall is, 155–175 mm, sets the **longest** arm the fixture allows
+- and a third bound, **published**, is the robot's own: past a **132 mm** arm it cannot hold the run-in pose at all,
+  so `channel.arm_window_mm` reports the lesser of the fixture's upper bound and this one. On 96 of 202 seeds it is
+  the robot's bound that binds, which is why it is published rather than left to be discovered: a solver cannot
+  measure it with a stop, and an unpublished bound would make those seeds unsolvable from what the task reports.
 
-Measured over 202 seeds, the shortest arm some seed demands is 134.5 mm and the longest another allows is 111.5 mm,
+Measured over 202 seeds, the shortest arm some seed demands is 123.2 mm and the longest another allows is 107.7 mm,
 so **no single arm length works everywhere** and nothing can be printed before both lengths are
-measured. The narrowest window any seed leaves is 11.5 mm wide, 2.9× the 4 mm pitch of the reference ladder.
+measured. The narrowest window any seed leaves is 8.6 mm wide, 2.2× the 4 mm pitch of the reference ladder.
+Both figures moved the unfavourable way in round nineteen, from 134.5/111.5 and 11.5 mm, when the robot's own
+132 mm bound began to be published and the hidden reach was narrowed to 55–83 mm so that no seed's lower bound
+could cross it. The 15.5 mm that still separates the two is what makes the measurement necessary; the price of
+publishing the bound honestly is that the gap, and the window, are smaller than they looked.
 
 **The two bounds take different clearances, and getting that wrong is the most expensive mistake this task has
 made.** On the shelf's side the clearance is the hand's half width plus margin, 35 mm: the Franka hand is 63 mm
@@ -192,8 +200,10 @@ Eight, all of which must hold; the same numbers as instruction.md.
 4. **done** — every predicate holds
 
 ## 9. What varies between seeds
-- How far the shelf reaches past the screw, **55–95 mm** (hidden), drawn continuously — the arm's lower bound
-- The channel's width from that edge to the wall, **155–175 mm** (hidden), drawn independently — the upper bound
+- How far the shelf reaches past the screw, **55–83 mm** (hidden), drawn continuously — the arm's lower bound
+- The channel's width from that edge to the wall, **155–175 mm** (hidden), drawn independently — the fixture's
+  upper bound. `channel.arm_window_mm` reports the lesser of it and the robot's own **132 mm** bound, which is
+  **fixed and published** (`channel.arm_ceiling_mm`) and binds on 96 of 202 seeds
 - The headroom under the shelf is fixed at **38 mm** and **reported**: it denies the screw's axis to any coaxial
   driver, which is the task's premise, and it is no longer what has to be discovered
 - The thread's friction torque, 0.35–0.60 N·m, and which way it loosens — both **reported**, not hidden
@@ -241,7 +251,7 @@ the hand therefore cannot be handed back at all: the insertion is blocked and th
 > the hand could not be driven into the tool station (motion failed); tool unchanged
 
 which is what two real episodes returned, after which the reference kept the wrong arm and swept with it. The
-driver rungs are 100-160 mm, so **mounting one is a one-way move** -- which is fine, because it is the last swap.
+driver rungs are 100-132 mm, so **mounting one is a one-way move** -- which is fine, because it is the last swap.
 What is not fine is measuring with one. The reference therefore prints a 60 mm **feeler** first: the same bit on a
 short arm, carrying a thin probe plate whose own face is the TCP, so the station can still take it back. Measuring
 with a rung meant the measurement could never be acted on.
@@ -295,8 +305,13 @@ exactly at its socket's own outer flat, so the widest thing on the tool is the w
   with `stop_on_contact_N=6.0` and stopped at 0.7166 m — the head's own top face — at 17 N, then swept against
   that face at 26–162 N and turned the screw **0.000°** for the whole episode. The geometry was innocent:
   stepping the head into the cup at the bearing the program picks gives 0.0000 mm³ of interference at every
-  depth and tolerates 2° of phase error, which `check_fit.py` now asserts for all sixteen rungs and which was
-  tested by rotating a cavity 30° to make it jam. A hex entering a hex spikes on first graze; the press limit
+  depth and tolerates 2° of phase error, which `check_fit.py` asserts for all nine rungs.
+  **That sentence was false when it was written, in two ways, and round 21 found both.** `check_fit.py`
+  defaulted its design list to `[]` when given no argument — which is how `checks/README.md` documents running
+  it — so it asserted nothing at all and printed `problems: 0` over an empty table. And it measures the
+  *design's* geometry, where the nominal cavity is a clean hexagon; Isaac collides against a CoACD
+  decomposition of it, which is where this task's socket actually failed. The nominal fit was innocent and
+  the printed one was not. A hex entering a hex spikes on first graze; the press limit
   has to clear that spike, and the plate takes the overtravel after 4.5 mm anyway.
 - **A contact on the screw is not a witness that a tool is on the flats**, and `on_flats` took it to be one, so
   stage 2 fired on that run while nothing could carry torque. The predicate now also requires the working point
@@ -345,7 +360,10 @@ exactly at its socket's own outer flat, so the widest thing on the tool is the w
   answers it with more force. The two failures want opposite things — an entry graze that stayed centred needs
   more force, a cup off the axis needs a lift and another approach — and the returned pose is what tells them
   apart.
-- **A printed socket must have its corners relieved, and the reason is the collision mesh, not the metal.** Isaac
+- **A printed socket must have its corners relieved, and the reason is the collision mesh, not the metal.**
+  *(Read the round-21 bullets at the end of this section first: the premise of this one is right and every
+  measurement in it was taken with the reliefs on the wrong bearings, so the counts and the per-rung verdicts
+  below describe a cup that was never built.)* Isaac
   collides against a CoACD convex decomposition of a printed tool, and a hexagonal *hole* does not survive one
   intact: a hull holding material beside two adjacent flats is convex, so its closure cuts across the notch
   between them. With the reference ladder's nominal 0.231 mm corner gap, hulls ate 0.4–0.6 mm and **twelve of
@@ -431,3 +449,41 @@ exactly at its socket's own outer flat, so the widest thing on the tool is the w
   bearing tool, and `not_wound_back` caps the reverse run.
 - `ledge_undamaged` and `plate_undamaged` are separate caps on purpose. The ledge is the thing a solver smashes into
   while feeling for the gap; the plate is what it leans on while turning.
+
+- **The corner reliefs were on the wrong bearings for eleven rounds, and three separate notes measured something
+  else while saying they had measured that.** `design.py` placed them at `30 + 60k`, commented "the reliefs, on
+  the cavity's own corner directions". Measured from manifold's own output, `cylinder(h, r, r, 6)` puts its
+  **vertices at `0 + 60k`** — so every relief sat in the middle of a *flat* and every real corner was left for
+  the decomposition to close. Across all nine rungs, at 2.5 mm depth on the printer's own `tool.usda`,
+  **32 of 54 real corners were tighter than the head's 4.619 mm corner radius**; the head stopped at 1.535 mm,
+  43.9 % of its height, at the only phase where a wrench bears. Round twenty's simulator read 44.9–47.2 % on
+  eleven seeds — the same wall, to 0.1 mm, and reproducible on a laptop in seconds.
+  Enlarging the relief from 1.2 to 1.6 mm "to clear all eighteen rungs" was enlarging a pocket 30° away from the
+  problem. Moving it to `60 * k` and taking the wall from 2.4 to 2.6 mm clears **0 of 54** and reaches full depth
+  on every rung, with a ±8° phase window.
+- **A wall of 0.150 mm passed `min_wall` for four rounds**, because the misplaced relief reached 6.450 mm under
+  the outer hexagon's *flat* at 6.600, and that thin band is under 1 % of the surface. `p1_thickness_mm` reported
+  a comfortable 1.281 mm — it is the 1st percentile — and `fraction_below_min` read 0.0093 against a 0.0100
+  limit: one sample short of failing. With the reliefs where the corners are, it falls to 0.0000–0.0007.
+- **Two of this task's own checks passed the exact fault they were written for.** `check_bore.py` asked for
+  corner clearance along `30 + 60k` and flat clearance along `60k` — swapped — so the real corner reading of
+  4.358 mm was compared against the flat's threshold of 4.000 and printed as 0.36 mm to spare, while the head
+  needed 4.619. Its other column reported its own bisection cap of 8.000 mm, which sits outside the cup, as
+  clearance. Round nineteen's pass reads `ra132 … 8.000 4.358 ok`: every number on that line is the wrong
+  number. It no longer infers from radii — it lowers the head into the printed hulls, sweeps the phase over a
+  full 60° period, and measures the driving phase off the cavity's own flat faces rather than assuming it.
+  Both checks have since been run against a design known to be bad, to confirm they fail on it.
+- **`check_fit.py` was deriving the cup's axis as `bounding_box()[4] - 6.6`** with the wall hard-coded. Taking
+  the wall to 2.6 mm put its test head 0.2 mm off the axis and it reported 0.0320 mm³ of interference on all
+  nine rungs — a jam it had invented. It reads the design's own `ARM` now. The pattern across all four of these
+  is one thing: **a number that looks derived should be derived, and a check should open the file the simulator
+  opens.**
+- **A control must fail for the one reason its premise names, and `coaxial_socket`'s did not.** Its docstring
+  says "the socket itself is RIGHT … on a head standing in the open it would turn the screw", with the failure
+  being that the hand needs 113 mm of clear axis where the ledge leaves 38. But it carried the same misplaced
+  reliefs the rungs did, and an inverted lead-in the oracle had already fixed, so it could not have seated
+  either. Its cup is now the oracle's cup exactly.
+- **Where this leaves the task.** All of the above is measured geometry on this laptop. Whether the screw then
+  turns is not settled: round twenty solved **0 of 18** seeds, fifteen of them failing at precisely the step
+  these changes address and three of them not. The gate has to be re-run — the private digest moved — and the
+  reference video re-recorded.

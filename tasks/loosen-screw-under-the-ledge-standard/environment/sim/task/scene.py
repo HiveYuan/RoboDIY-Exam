@@ -73,7 +73,7 @@ HEAD_GAP = 0.0010                   # bearing face under the flats: the hex star
 #
 # WHY HEX AND NOT A SLOT'S 180 deg OR A CROSS'S 90 deg.  Measured on the public seed: the wrist reaches only a
 # 126 deg band of yaw, and the upright shadows 60-75 deg of the circle, leaving 104-120 deg of usable hand
-# bearing (arm 100 mm .. 160 mm).  A drive whose engagement repeats every 180 deg has no aligned bearing on
+# bearing (arm 100 mm .. 132 mm).  A drive whose engagement repeats every 180 deg has no aligned bearing on
 # most seeds -- and no fixture layout fixes it, since 126 < 180 before any shadow is counted.  A cross (90 deg)
 # would leave 13 deg; a hex (60 deg) leaves 43 deg, which is what survives the band moving seed to seed.
 LEDGE_T = 0.008                     # the ledge's thickness (PUBLISHED: the headroom is measured through it)
@@ -84,7 +84,18 @@ POST = (0.030, 2 * LEDGE_HALF_Y)    # the single upright that carries it: x, y f
 WALL = (0.016, 0.140, 0.120)        # the channel's far side: x, y, height above the plate
 HEADROOM = 0.038                    # PUBLISHED: the ledge's underside above the screw head's top face. It denies the
 #                                     screw's axis to any coaxial driver and is no longer the hidden quantity
-REACH_RANGE = (0.055, 0.095)        # HIDDEN: the shelf's near edge past the screw -> the arm's lower bound
+REACH_RANGE = (0.055, 0.083)        # HIDDEN: the shelf's near edge past the screw -> the arm's lower bound.
+#                                     Narrowed from 95 mm in round nineteen, and 83 is not a round number: it
+#                                     is exactly where the two bars meet. The lower bound is
+#                                     hypot(reach, 30) + 35, so at reach = 83 the window against ARM_CEILING_MM
+#                                     below is 132 - 88.25 - 35 = 8.75 mm, and at 84 it is 8.03 mm -- under the
+#                                     8.35 mm that CHANNEL_RANGE's own tightest window already sets. Keeping the
+#                                     range wider than this would publish windows the robot cannot serve, which
+#                                     is what round eighteen measured: 9 of 20 seeds failed because the window's
+#                                     upper bound was above the ceiling and EVERY arm the window allowed was
+#                                     unreachable. The task was unfair, not the reference wrong. A single arm
+#                                     length still serves no seed set: the largest lower bound is 123.3 mm and
+#                                     the smallest upper bound 106.0 mm, a 17.3 mm gap.
 CHANNEL_RANGE = (0.155, 0.175)      # HIDDEN: that edge across to the wall    -> the arm's upper bound.
 #                                     Widened twice: 86-100 -> 130-150 (ninth run) -> 155-175, each time because
 #                                     HAND_WALL below turned out larger than believed. At 130-150 mm, with the
@@ -122,6 +133,23 @@ HAND_WALL = 0.1040                  # WALL SIDE: how far the hand's own collider
 #                                     because it had turned. A clearance is a property of the collider, and the
 #                                     collider is in a file. The private part's checks/check_hand.py now asserts
 #                                     this number against that file rather than against any episode.
+ARM_CEILING_MM = 132.0              # PUBLISHED: the longest driver arm the ROBOT can hold in the run-in pose.
+#                                     MEASURED, NOT DERIVED, and that is why it is a constant and not a
+#                                     function of the seed: the screw never moves between seeds (SCREW_LOCAL on
+#                                     a plate at a fixed place), so in the run-in pose the hand's distance from
+#                                     the robot's base is set by the arm length alone. Round eighteen observed
+#                                     arm 132 reach it (seeds 25 and 39 both ran in and swept) and arm 136 fail
+#                                     it outright (seed 22, error_mm 707 -- IK refused and nothing moved). So
+#                                     the true ceiling is somewhere in (132, 136]; 132 is the largest value
+#                                     there is evidence for, and publishing the larger end would be guessing.
+#                                     WHY THIS IS IN THE TASK AND NOT IN THE REFERENCE. The reference could
+#                                     simply have ducked under it -- pick the shortest admissible rung instead
+#                                     of the middle of the window -- and the gate would have gone green. It was
+#                                     tried in round eighteen and reverted: a solver reasoning from
+#                                     arm_window_mm alone would still have printed an arm it cannot use, and a
+#                                     gate that passes only because the oracle knows something it was never
+#                                     told is a gate endorsing a path no consumer can walk. The constraint is
+#                                     the robot's, so it belongs where the robot is described.
 TAU_RANGE = (0.35, 0.60)            # thread friction torque, N m (published in observe(): a declared property)
 # Lowered from 0.9-1.8 after six GPU rounds all stalled at 85-90 deg of 360. At 1.234 N*m the arm had to build
 # about 22 kN of contact on the hex to break static friction, and a stroke that could not build it turned the
@@ -187,16 +215,20 @@ def make_spec(seed, variant=None):
                     # side is the hand collider's full reach from its axis (104.0 mm, read from Franka.usd). One
                     # number for both emptied the window on every seed.
                     # A consequence worth stating, because it simplifies every solver: the hand clears the wall
-                    # iff arm * cos(bearing) < reach + channel - HAND_WALL, and the upper bound below IS that
-                    # inequality at bearing = 0. So ANY arm inside this window is clear at EVERY bearing -- the
-                    # window is not a hint about one pose, it is a guarantee across the whole sweep.
+                    # iff arm * cos(bearing) < reach + channel - HAND_WALL, and the FIRST of the two terms below
+                    # IS that inequality at bearing = 0. So ANY arm inside this window is clear at EVERY bearing --
+                    # the window is not a hint about one pose, it is a guarantee across the whole sweep.
+                    # The upper bound is the LESSER of two guarantees, and the second one is the robot's, not the
+                    # fixture's: past ARM_CEILING_MM the run-in pose is unreachable however much channel is left.
+                    # Clamping can only narrow the window, so the sweep-wide guarantee above still holds.
+                    "arm_ceiling_mm": ARM_CEILING_MM,
                     "arm_window_mm": [round(1000 * (math.hypot(reach, LEDGE_HALF_Y) + HAND_HALF), 1),
-                                      round(1000 * (reach + chan - HAND_WALL), 1)]},
+                                      round(min(1000 * (reach + chan - HAND_WALL), ARM_CEILING_MM), 1)]},
         "station": {"center_xy": [-0.02, 0.60], "top_z": TABLE_Z + 0.30, "opening": [0.25, 0.15], "depth": 0.27},
         "limits": {"ledge_force_N": 120.0, "plate_force_N": 120.0, "wall_force_N": 120.0},
         "hidden": ["ledge.reach (the shelf's near edge past the screw: the arm's lower bound)",
                    "channel.width (that edge across to the wall: the arm's upper bound)",
-                   "channel.arm_window_mm (what the two of them leave)"],
+                   "channel.arm_window_mm (what those two leave, under the published arm_ceiling_mm)"],
     }
 
 

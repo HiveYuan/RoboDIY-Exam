@@ -38,6 +38,12 @@ The robot stands at a maintenance bench in a workshop (Isaac Sim 5.1, PhysX: rea
   One useful consequence: the hand clears the wall when `arm · cos(bearing) < reach + channel − 104`, and the
   worst bearing is 0, so **an arm short enough to clear the wall at all is short enough at every point of the
   turn**. The bound is a property of the arm, not of the pose.
+- **A third bound is the robot's, and it is reported, not hidden.** Past an arm of `channel.arm_ceiling_mm`
+  (**132 mm**) the robot cannot hold the run-in pose at all — the arm carries the hand that far out sideways from
+  the work point, and beyond this the inverse kinematics simply refuse; the move comes back unreached and nothing
+  has touched anything. No guarded stop can find this number, so the task reports it. **`arm_window_mm` already
+  has it applied**: its upper bound is the lesser of the channel's and this one, so an arm inside the window is
+  admissible on both counts and you do not need to apply it twice. It is the binding bound about half the time.
 - The wall's own thickness, width and height are reported; only its distance is not. It stands on the bench, so it
   is in the way at every height, the plate's own level included: reach past it and come back, not through it.
 - A guarded move reports where the **TCP** ended, not where the contact was, so a horizontal stop sits short of the
