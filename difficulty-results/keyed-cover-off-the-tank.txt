@@ -1,0 +1,20 @@
+  jobs dir: /root/RoboDIY-Exam/jobs/quick-keyed-cover-off-the-tank
+  quick-keyed-cover-off-the-tank-1: reward=1.0 SUCCESS in=2,241,152 out=10,453 cost=$3.26
+      stages=1.0 actions=30 looks=9 prints=1 swaps=1 wall=565.6s sim=141.9083s
+  quick-keyed-cover-off-the-tank-2: reward=1.0 SUCCESS in=1,465,121 out=10,035 cost=$2.38
+      stages=1.0 actions=36 looks=11 prints=1 swaps=1 wall=365.7s sim=139.6417s
+  quick-keyed-cover-off-the-tank-3: reward=1.0 SUCCESS in=1,104,591 out=7,881 cost=$1.95
+      stages=1.0 actions=29 looks=9 prints=1 swaps=1 wall=373.7s sim=126.675s
+  quick-keyed-cover-off-the-tank-4: reward=1.0 SUCCESS in=1,749,088 out=10,639 cost=$2.75
+      stages=1.0 actions=30 looks=9 prints=1 swaps=1 wall=508.2s sim=145.7917s
+  quick-keyed-cover-off-the-tank-5: reward=1.0 SUCCESS in=1,446,213 out=7,692 cost=$2.15
+      stages=1.0 actions=32 looks=9 prints=1 swaps=1 wall=368.3s sim=137.4917s
+
+  countable episodes (agent reached its model): 5
+  successes among them                       : 5
+  VERDICT: TOO EASY -- 3 or more succeeded; the task must be made harder and re-gated
+
+--- robodiy report ---
+| agent | model | mode | tasks | success rate | stage progress | infra errors | over budget | input tokens | output tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| codex | gpt-6-astra | standard | 5 | 100% | 100% | 0 | 0 | 8,006,165 | 46,700 |

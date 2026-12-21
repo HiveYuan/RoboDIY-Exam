@@ -1,0 +1,21 @@
+  jobs dir: /root/RoboDIY-Exam/jobs/quick-module-off-the-unbolted-base
+  quick-module-off-the-unbolted-base-1: reward=1.0 SUCCESS in=3,733,928 out=24,086 cost=$5.66
+      stages=1.0 actions=39 looks=15 prints=1 swaps=1 wall=871.1s sim=134.4083s
+  quick-module-off-the-unbolted-base-2: reward=1.0 SUCCESS in=2,028,371 out=18,794 cost=$3.49
+      stages=1.0 actions=48 looks=18 prints=1 swaps=1 wall=764.9s sim=153.775s
+  quick-module-off-the-unbolted-base-3: reward=1.0 SUCCESS in=3,586,602 out=22,393 cost=$5.48
+      stages=1.0 actions=66 looks=26 prints=2 swaps=2 wall=813.9s sim=266.525s
+  quick-module-off-the-unbolted-base-4: reward=1.0 SUCCESS in=2,151,882 out=17,962 cost=$3.63
+      stages=1.0 actions=57 looks=20 prints=2 swaps=2 wall=656.7s sim=217.325s
+  quick-module-off-the-unbolted-base-5: still running (episode not judged yet)
+
+  countable episodes (agent reached its model): 4
+  successes among them                       : 4
+  still running                              : quick-module-off-the-unbolted-base-5
+  VERDICT: TOO EASY -- 3 or more succeeded; the task must be made harder and re-gated
+
+--- robodiy report ---
+| agent | model | mode | tasks | success rate | stage progress | infra errors | over budget | input tokens | output tokens |
+|---|---|---|---|---|---|---|---|---|---|
+| codex | gpt-6-astra | ? | 0 | 0% | 0% | 1 | 0 | 0 | 0 |
+| codex | gpt-6-astra | standard | 4 | 100% | 100% | 0 | 0 | 11,500,783 | 83,235 |
