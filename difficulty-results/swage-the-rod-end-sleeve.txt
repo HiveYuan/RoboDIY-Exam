@@ -1,0 +1,15 @@
+  jobs dir: /root/RoboDIY-Exam/jobs/quick-swage-the-rod-end-sleeve
+  quick-swage-the-rod-end-sleeve-1: reward=1.0 SUCCESS in=36,802,732 out=101,811 cost=$43.95
+      stages=1.0 actions=181 looks=55 prints=3 swaps=5 wall=3821.0s sim=654.0084s
+  quick-swage-the-rod-end-sleeve-2: reward=0.0 failed  in=1,718,322 out=9,696 cost=$2.60
+      stages=0.75 actions=54 looks=13 prints=1 swaps=2 wall=486.5s sim=182.075s
+  quick-swage-the-rod-end-sleeve-3: reward=0.0 failed  in=2,008,673 out=12,341 cost=$3.05
+      stages=0.75 actions=45 looks=9 prints=1 swaps=2 wall=476.8s sim=165.0083s
+  quick-swage-the-rod-end-sleeve-4: reward=0.0 failed  in=1,504,607 out=7,992 cost=$2.27
+      stages=0.75 actions=45 looks=7 prints=1 swaps=2 wall=384.8s sim=148.9583s
+  quick-swage-the-rod-end-sleeve-5: reward=1.0 SUCCESS in=1,900,349 out=9,767 cost=$2.76
+      stages=1.0 actions=34 looks=8 prints=1 swaps=2 wall=415.1s sim=148.675s
+
+  countable episodes (agent reached its model): 5
+  successes among them                       : 2
+  VERDICT: PASS -- 2 of 5 succeeded (at most two allowed)
