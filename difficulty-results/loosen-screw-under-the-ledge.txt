@@ -1,0 +1,16 @@
+################ boxA-task3-run5 : loosen-screw-under-the-ledge ################
+  jobs dir: /root/RoboDIY-Exam/jobs/quick-loosen-screw-under-the-ledge
+  quick-loosen-screw-under-the-ledge-1: reward=1.0 SUCCESS in=14,482,421 out=47,654 cost=$18.19
+      stages=1.0 actions=1321 looks=13 prints=3 swaps=4 wall=1894.1s sim=849.5917s
+  quick-loosen-screw-under-the-ledge-2: reward=0.0 failed  in=4,042,445 out=25,234 cost=$5.93
+      stages=0.25 actions=85 looks=7 prints=3 swaps=5 wall=862.4s sim=366.8917s
+  quick-loosen-screw-under-the-ledge-3: reward=0.0 failed  in=9,110,882 out=59,354 cost=$13.28
+      stages=0.5 actions=147 looks=12 prints=2 swaps=5 wall=1817.6s sim=540.5584s
+  quick-loosen-screw-under-the-ledge-4: reward=1.0 SUCCESS in=11,460,967 out=76,716 cost=$16.74
+      stages=1.0 actions=432 looks=15 prints=3 swaps=5 wall=2696.3s sim=678.7917s
+  quick-loosen-screw-under-the-ledge-5: reward=0.0 failed  in=14,157,854 out=73,273 cost=$19.50
+      stages=0.5 actions=1388 looks=17 prints=1 swaps=1 wall=2490.3s sim=858.6584s
+
+  countable episodes (agent reached its model): 5
+  successes among them                       : 2
+  VERDICT: PASS -- 2 of 5 succeeded (at most two allowed)
