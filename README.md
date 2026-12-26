@@ -45,30 +45,33 @@ The full rules are in [docs/protocol.md](docs/protocol.md).
 
 ## Tasks
 
-70 tasks in kitchens, homes, workshops, labs, electronics and hospitals: [the list](tasks/README.md),
-[the videos](https://robodiy-exam.github.io/#catalog). 42 of them need one printed tool, 16 need two to four, and ten
-long ones need five to seven. Servicing a control panel, for example, takes a driver bit, a vacuum cup, a fuse puller,
-a cell pick, a stylus, slim fingers and a long pin.
+90 tasks in kitchens, homes, workshops, labs, electronics and hospitals: [the list](tasks/README.md),
+[the videos](https://robodiy-exam.github.io/#catalog). 47 of them need one printed tool, 18 need two to four, and
+25 long ones need five to eight. Servicing a control panel, for example, takes a driver bit, a vacuum cup, a fuse
+puller, a cell pick, a stylus, slim fingers and a long pin.
 
 ## Results
 
-So far, on the 29 tasks that all five official agents have finished (high reasoning effort, one run per task and mode):
+These numbers were measured on platform 0.4, on the 38 tasks that all five official agents had finished then (high reasoning effort,
+one run per task and mode). Platform 0.5.0 corrects faults of the simulator and of some tasks ([what changed](docs/platform-0.5.0.md)); the runs that
+this touches are being repeated, and the table will follow:
 
 | Agent | Standard | Privileged |
 |---|---|---|
-| Codex + GPT-6.2 Astra | 55% | 79% |
-| Claude Code + Opus 5.5 | 45% | 59% |
-| Codex + GPT-6 Astra | 41% | 76% |
-| Claude Code + Sonnet 5.5 | 21% | 34% |
-| Codex + GPT-6 Luna | 7% | 24% |
+| Codex + GPT-6.2 Astra | 53% | 79% |
+| Claude Code + Opus 5.5 | 42% | 53% |
+| Codex + GPT-6 Astra | 37% | 71% |
+| Claude Code + Sonnet 5.5 | 21% | 37% |
+| Codex + GPT-6 Luna | 5% | 21% |
 
 The standard mode is the headline number. The privileged mode, which also gives the agent every object's exact pose and
-size, shows how much of the difficulty is perception: over all five agents, success rises from 34% to 54%. The ten long
-tasks are not in the table yet; in first tries by GPT-6 Astra, Opus 5.5 and Sonnet 5.5, 2 of 30 runs succeeded.
+size, shows how much of the difficulty is perception: over all five agents, success rises from 32% to 52%.
 
-The evaluation continues (419 of 700 runs are done), so the numbers will change. Our tasks are graded on hidden scenes,
-contributed tasks on their public scene. Tasks are chosen to be hard for the two GPT Astra models, which lowers their numbers
-against the other agents.
+The long tasks, with five to eight printed tools each, are not in the table yet, because not all agents have run them. Of the
+first ten, GPT-6.2 Astra solved 5, Opus 5.5 solved 3 and Sonnet 5.5 solved none in the standard mode.
+
+The evaluation continues, so the numbers will change. Our tasks are graded on hidden scenes, contributed tasks on their public
+scene. Tasks are chosen to be hard for the two GPT Astra models, which lowers their numbers against the other agents.
 
 ## Requirements
 
@@ -77,7 +80,7 @@ against the other agents.
   `libnvidia-gl-<version>`).
 - Docker with the NVIDIA Container Toolkit, and about 80 GB of free disk (and 40 GB more for the tasks in BEHAVIOR-1K
   houses: `robodiy platform data behavior <dir>` downloads that dataset once, then `export ROBODIY_BEHAVIOR_DATA=<dir>`).
-- Python 3.11 or newer, and [Harbor](https://github.com/laude-institute/harbor) 0.28.0.
+- Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and [Harbor](https://github.com/laude-institute/harbor) 0.28.0 (installed below).
 - To run models: for GPT models, a ChatGPT login or an OpenAI API key; for Claude models, a Claude subscription token
   (`claude setup-token`) or an Anthropic API key; for Gemini models, a Gemini API key with billing; for the open models,
   an Amazon Bedrock API key.
@@ -169,6 +172,7 @@ robodiy new $T --setting home --title "Book from a packed shelf"
 robodiy grade $T $P/solution/program.py --designs $P/solution/designs
 robodiy record $T          # the reference solution's video
 robodiy check $T           # the gate: gate/report.json, and the episodes' records in $P
+robodiy eval $T            # required: the five official models, each once in both modes
 git add tasks/ && git commit -m "Add task: Book from a packed shelf"
 robodiy review $T          # what the maintainers will see: must end with "evidence: ok"
 robodiy media upload $T    # the video, to the media dataset
@@ -177,9 +181,9 @@ robodiy pack $T --pr <n>   # after opening the pull request: the private part, t
 
 You hand in the task folder with the gate's summary (`gate/report.json`) and the video; the reference, the controls
 and the gate's episode records go to the maintainers by email, never to GitHub (the tasks are an exam: a public
-solution would leak the answer). `robodiy review` checks all of it the way we do: when it ends with `evidence: ok`,
-your side is done. We then run the same command with your package, read the task, watch the video and run your
-reference solution once ourselves on a scene of our own. If it succeeds, the task is merged and joins the leaderboard.
+solution would leak the answer). `robodiy review` checks all of it the way we do: when it ends with `evidence: ok` and lists
+the ten model runs, your side is done. We then run the same command with your package, read the task, watch the video and run
+your reference solution once ourselves on your scene. If it succeeds, the task is merged and joins the leaderboard.
 The [contributor guide](https://robodiy-exam.github.io/contribute.html) (the same text as [CONTRIBUTING.md](CONTRIBUTING.md)) walks through every step,
 and a coding agent can help with [skills/robodiy-contribute](skills/robodiy-contribute/SKILL.md).
 [tasks/README.md](tasks/README.md) lists every task and how many each contributor has authored.
@@ -192,6 +196,7 @@ and a coding agent can help with [skills/robodiy-contribute](skills/robodiy-cont
 - [docs/scene-api.md](docs/scene-api.md): writing a scene
 - [docs/review.md](docs/review.md): how the maintainers review a task
 - [docs/evaluation.md](docs/evaluation.md): what a valid task proves, and how a run is scored
+- [docs/platform-0.5.0.md](docs/platform-0.5.0.md): what platform 0.5.0 changes, and what to do with a task in progress
 
 ## License
 
