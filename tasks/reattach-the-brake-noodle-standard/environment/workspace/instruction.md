@@ -13,17 +13,18 @@ from the right arm. The silver elbow has a narrow cylindrical tip and a wider sh
 The thin steel cable between the tip and left arm can slide through the left eye
 until taut and can touch the slot edges. Stand location and holder angle vary. The spring preload is hidden.
 
-- Insert the tip more than 3.5 mm past the inner bearing face. Keep the absolute shoulder gap
-  below 0.25 mm, radial axis offset at the outer face below 0.82 mm and the angle between the
-  guide and bore axes below 3 degrees.
-- At entry into the continuous seated interval, jaw opening must be no more than 0.2 mm
-  above the minimum over the preceding 0.15 s.
-- Maintain that fit for at least 0.15 s in contact with the guide or holder, with at most
-  0.2 mm total variation in jaw opening. Maintain the fit continuously through release.
-- For the final 1 s, leave all five parts free of robot and tool contact. Both arms must have
-  opened more than 2 degrees from vertical. Each part must move slower than 0.005 m/s and
-  rotate slower than 0.1 rad/s, measured between consecutive 30 Hz poses. All parts must stay dynamic under gravity with the declared
-  joints intact and no undeclared joints.
+For the entire final 1 s, satisfy all of the following conditions.
+
+- Keep the tip more than 3.5 mm past the inner bearing face, the absolute shoulder gap
+  below 0.25 mm, the radial axis offset at the outer face below 0.95 mm and the angle
+  between the guide and bore axes below 3 degrees.
+- Leave all five parts free of robot and tool contact. A pair counts as touching if the
+  sum of normal force magnitudes at its contact points exceeds 0.05 N in any physics
+  step. No part may remain attached to the robot.
+- Both arms must be open more than 2 degrees from vertical. Each part must move slower
+  than 0.005 m/s and rotate slower than 0.1 rad/s, measured between consecutive 30 Hz poses.
+
+All parts must stay dynamic under gravity with the declared joints intact and no undeclared joints.
 
 ## How you control the robot
 
@@ -43,8 +44,9 @@ a request runs: between requests the world stands still, however long you think.
   waits for it.
   `./print_check.sh designs/<name>` checks a design with the same printer first, for free. `printer.md` says how to
   design a tool.
-- `./robot finish` ends the episode. If you do not finish, the episode ends when your time is up. The robot then holds
-  still for 2 s, and the state it ends in is judged.
+- `./robot finish` ends the episode. If you do not finish, the episode ends when your time is up, or at the first request
+  after its simulated time is used up (`time_s` in `./robot observe`). The robot then holds still for 2 s, and the state
+  it ends in is judged.
 
 ## Rules
 

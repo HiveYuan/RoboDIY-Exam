@@ -10,10 +10,9 @@ PARTS = {"left", "right", "holder", "guide", "wire"}
 TOL = dict(
     depth_mm=3.5,
     axial_mm=0.25,
-    radial_mm=0.82,
+    radial_mm=0.95,
     angle_deg=3.0,
-    hold_s=0.15,
-    jaw_span_mm=0.2,
+    contact_N=0.05,
     release_s=1.0,
     open_deg=2.0,
     linear_m_s=0.005,
@@ -52,7 +51,10 @@ def seated(m):
 
 
 def contact(row, parts):
-    for key in row["contacts"]:
+    for key, report in row["contacts"].items():
+        # PhysX also reports nearby pairs with zero load.
+        if report["F"] <= TOL["contact_N"]:
+            continue
         pair = key.split("|")
         if parts.intersection(pair) and any(
             k.startswith(("tool:", "robot:")) for k in pair
@@ -103,58 +105,30 @@ def integrity(audit):
 
 
 def evaluate(trace, audit):
-    from collections import deque
-
-    window = deque()
-    recent = deque()
-    entry_ok = None
-    held = quiet = last = None
-    previous = None
+    """Grade the final seated interval, including spring-assisted seating on release."""
+    previous = seat_start = quiet_start = None
     final = {}
     for row in trace:
-        prior, previous = previous, row
         t = row["t"]
+        if previous is not None and not 0 < t - previous["t"] <= 0.034:
+            previous = seat_start = quiet_start = None
+
         final = geometry(row["parts"])
-        if last is not None and not 0 < t - last <= 0.034:
-            window.clear()
-            held = quiet = entry_ok = None
-            recent.clear()
-            prior = None
-        last = t
-        jaw = 1000 * (row.get("jaw") or 0.0)
-        recent.append((t, jaw))
-        while recent[0][0] < t - TOL["hold_s"]:
-            recent.popleft()
         if not seated(final):
-            window.clear()
-            held = quiet = entry_ok = None
-            continue
-        # A pause partway through opening must not turn a snap-in into a held insertion.
-        if entry_ok is None:
-            entry_ok = jaw - min(j for _, j in recent) <= TOL["jaw_span_mm"]
-        if not entry_ok:
-            continue
-        if held is None:
-            if contact(row, {"guide", "holder"}):
-                window.append((t, jaw))
-                while (
-                    window
-                    and max(x[1] for x in window) - min(x[1] for x in window)
-                    > TOL["jaw_span_mm"]
-                ):
-                    window.popleft()
-                if window and t - window[0][0] >= TOL["hold_s"]:
-                    held = t
-            else:
-                window.clear()
-        if held is None or not released(row, prior):
-            quiet = None
-        elif quiet is None:
-            quiet = t
-    duration = 0 if quiet is None else last - quiet
+            seat_start = quiet_start = None
+        else:
+            if seat_start is None:
+                seat_start = t
+            if not released(row, previous):
+                quiet_start = None
+            elif quiet_start is None:
+                quiet_start = t
+        previous = row
+
+    duration = 0 if quiet_start is None else previous["t"] - quiet_start
     preds = {
         "physics_integrity": {"ok": integrity(audit)},
-        "held_seated": {"ok": held is not None, **final},
+        "seated": {"ok": seat_start is not None, **final},
         "released": {"ok": duration >= TOL["release_s"], "seconds": duration},
     }
     ok = all(v["ok"] for v in preds.values())
@@ -163,8 +137,8 @@ def evaluate(trace, audit):
         predicates=preds,
         tolerances=TOL,
         stages=[
-            dict(name="held_seated", ok=held is not None, t=held),
-            dict(name="done", ok=ok, t=last if ok else None),
+            dict(name="seated", ok=seat_start is not None, t=seat_start),
+            dict(name="done", ok=ok, t=previous["t"] if ok else None),
         ],
     )
 

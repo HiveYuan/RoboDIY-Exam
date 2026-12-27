@@ -26,7 +26,7 @@ OPEN = 2.9
 LENGTH = 0.0444
 GUIDE = np.array([3.250675213, 0, 2.804385284])
 REST_Y = -0.0832083756
-MASS = dict(left=0.072, right=0.072, holder=0.012, guide=0.018, wire=0.00070)
+MASS = dict(left=0.072, right=0.072, holder=0.012, guide=0.018, wire=0.005)
 PALETTE = dict(
     left=(0.08, 0.27, 0.39),
     right=(0.08, 0.27, 0.39),
@@ -247,7 +247,7 @@ def author_rig(stage, spec):
         )
         if PhysxSchema:
             col = PhysxSchema.PhysxCollisionAPI.Apply(prim)
-            col.CreateContactOffsetAttr(0.00015)
+            col.CreateContactOffsetAttr(0.001)
             col.CreateRestOffsetAttr(0.0)
 
     def joint(cls, label, parent, child, a, b=(0, 0, 0)):
