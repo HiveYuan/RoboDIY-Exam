@@ -6,7 +6,7 @@ all of them. To add one, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 This file is written by `robodiy index` from the tasks' `task.toml`.
 
-## 90 tasks
+## 89 tasks
 
 | Task | Title | Setting | DIY | Hidden property | Authors |
 |---|---|---|---|---|---|
@@ -14,6 +14,7 @@ This file is written by `robodiy index` from the tasks' `task.toml`.
 | [beaker-onto-the-hot-plate](beaker-onto-the-hot-plate-standard/README.md) | Beaker onto the hot plate | lab | ×1 | how full, so how heavy, the beaker is (1.6-2.2 kg) | Yunbei Zhang |
 | [bearing-press-hidden-stub](bearing-press-hidden-stub-standard/README.md) | Bearing press, hidden stub | industrial | ×1 | how far the stub stands above the seated bearing (2-14 mm); how hard the bearing goes in (press force 40-60 N) | Yunbei Zhang |
 | [blue-book-from-packed-shelf](blue-book-from-packed-shelf-standard/README.md) | Blue book from the packed shelf | home | ×1 | the headroom between the blue book and the shelf's top board (15-21 mm) | Yunbei Zhang |
+| [bridge-the-instrument-cart](bridge-the-instrument-cart-standard/README.md) | Bridge the instrument cart | lab | ×1 | skid_friction | Han0726-coder |
 | [brush-out-the-burette](brush-out-the-burette-standard/README.md) | Brush out the burette | lab | ×1 | how wide the bore is (12-14 mm); where along the burette the residue band lies (15-80 mm below the rim) | Yunbei Zhang |
 | [cat-toy-behind-the-fridge](cat-toy-behind-the-fridge-standard/README.md) | Cat toy behind the fridge | home | ×1 | how deep the toy lies behind the fridge (90-140 mm) and so where the water line is: neither is reported | Yunbei Zhang |
 | [change-the-bike-cassette](change-the-bike-cassette-standard/README.md) | Bicycle hub: lock ring, worn sprockets and spacer | home | ×5 | how hard the axle cap pulls off and goes on; how hard the lock ring turns; how hard each worn sprocket sits and each new one goes on; how hard the grease holds the spacer | Yunbei Zhang |
@@ -60,7 +61,6 @@ This file is written by `robodiy index` from the tasks' `task.toml`.
 | [pull-bushing-with-two-arms](pull-bushing-with-two-arms-standard/README.md) | Pull the bushing with two arms | industrial | ×1 | how hard the press fit holds the bushing (pull-out force 30-45 N; the hub weighs 4.4 N) | Yunbei Zhang |
 | [punch-pin-with-two-arms](punch-pin-with-two-arms-standard/README.md) | Punch the pin with two arms | industrial | ×1 | how far down the hole the pin sits (4-7 mm); how hard the press fit holds the pin (push-out force 12-20 N; the block weighs 4.7 N) | Yunbei Zhang |
 | [ram-stick-out-of-slot](ram-stick-out-of-slot-standard/README.md) | Take the memory module out of its slot | electronics | ×1 | how far both latch levers must open (12-20 deg); the levers' spring stiffness | Yunbei Zhang |
-| [release-four-module-latches](release-four-module-latches-standard/README.md) | Release four module latches | electronics | ×1 | spring_Nm_per_deg | Han0726-coder |
 | [remote-out-then-tv-on](remote-out-then-tv-on-standard/README.md) | Movie night | home | ×2 | when the cat bats the remote back (1-5 s after it first came out) and how deep (110-125 mm); the power switch: soft (on at 3.2-4.0 N, broken at 9.5-11 N) or stiff (on at 10.5-12 N, broken at 23-26 N) | Yunbei Zhang |
 | [repair-the-failed-server-node](repair-the-failed-server-node-standard/README.md) | Server node repair: cable, cover, memory and jumper | electronics | ×5 | each cover screw's thread hand (right or left) and their friction torque (0.35-0.60 N m); the paper label's spot on the cover; how hard the jack grips the plug once its latch is pressed (12-22 N); how far both memory levers must open (12-20 deg); how hard the memory slot pushes back (12-24 N); how hard the jumper cap grips the pins (1.0-2.5 N) | Yunbei Zhang |
 | [replace-the-blown-blade-fuse](replace-the-blown-blade-fuse-standard/README.md) | Replace the blown blade fuse | electronics | ×1 | the force it takes to pull the blown fuse out (15-35 N) | Yunbei Zhang |
@@ -83,7 +83,6 @@ This file is written by `robodiy index` from the tasks' `task.toml`.
 | [set-up-the-infusion-stand](set-up-the-infusion-stand-standard/README.md) | Infusion set-up: bottle cap, spike, vent and clamp | hospital | ×5 | the pull that frees the cap disc (30-45 N); the pull that frees the spike's sleeve (8-15 N); how hard the stopper's rubber resists the spike (20-35 N); how long the spike in its sleeve is (20-26 mm); the push that unlatches the vent's lever (3-7 N); how hard the roller moves (8-16 N) | Yunbei Zhang |
 | [slide-under-the-stage-clips](slide-under-the-stage-clips-standard/README.md) | Slide under the stage clips | lab | ×1 | how hard the stage clips press (their springy tips' stiffness, 2-5 N/mm) | Yunbei Zhang |
 | [smoke-detector-battery-swap](smoke-detector-battery-swap-standard/README.md) | Smoke detector battery swap | home | ×2 | which end of the battery bay holds the spring latch (+x or -x); the latch spring's preload (0.6-1.3 N) | Yunbei Zhang |
-| [space-the-five-sliders](space-the-five-sliders-standard/README.md) | Space the five sliders | lab | ×1 | drag_Ns_m | Han0726-coder |
 | [stir-salad-in-deep-bowl](stir-salad-in-deep-bowl-standard/README.md) | Stir the salad | home | ×1 | when the declared bump comes (8-30 s after the tool first touches the salad); from which side (+-x, +-20 deg); how far it pushes the bowl (40-70 mm) | Yunbei Zhang |
 | [stockpot-into-the-sink](stockpot-into-the-sink-standard/README.md) | Stockpot into the sink | kitchen | ×1 | the full pot's mass (5.8-6.6 kg); what one handle's rivets hold (40-47 N) | Yunbei Zhang |
 | [stockpot-onto-the-trivet](stockpot-onto-the-trivet-standard/README.md) | Stockpot onto the trivet | kitchen | ×1 | the full pot's mass, handles included (5.8-6.6 kg); what one handle's rivets hold (40-47 N) | Yunbei Zhang |
@@ -109,5 +108,5 @@ Tasks authored, counting each author of a task with several.
 |---|---|
 | Yunbei Zhang | 78 |
 | Yuan Liu | 6 |
-| Han0726-coder | 5 |
+| Han0726-coder | 4 |
 | Cheng Wan | 1 |
