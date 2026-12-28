@@ -20,9 +20,13 @@ TOL = dict(
 )
 
 
-def axis(part):
-    w, x, y, z = part["quat_wxyz"]
+def local_x(quat_wxyz):
+    w, x, y, z = quat_wxyz
     return np.array([1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)])
+
+
+def axis(part):
+    return local_x(part["quat_wxyz"])
 
 
 def geometry(parts):
@@ -63,11 +67,20 @@ def contact(row, parts):
     return row.get("attached") in parts
 
 
-def stationary(a, b, dt):
+def stationary(a, b, dt, *, wire=False):
     """Use recorded pose change. PhysX reports nonzero drive velocities at static equilibrium."""
     if math.dist(a["pos"], b["pos"]) >= TOL["linear_m_s"] * dt:
         return False
     u, v = (np.array(p["quat_wxyz"], dtype=float) for p in (a, b))
+    if wire:
+        # Both joints lie on the capsule's local X axis. Spin leaves its shape
+        # and endpoints fixed. Measure the turn of the directed axis instead.
+        nu, nv = np.linalg.norm(u), np.linalg.norm(v)
+        if not (nu > 0 and nv > 0):
+            return False
+        x, y = local_x(u / nu), local_x(v / nv)
+        angle = math.atan2(np.linalg.norm(np.cross(x, y)), x @ y)
+        return angle < TOL["angular_rad_s"] * dt
     cosine = abs(float(u @ v)) / (np.linalg.norm(u) * np.linalg.norm(v))
     return bool(cosine > math.cos(TOL["angular_rad_s"] * dt / 2))
 
@@ -81,7 +94,9 @@ def released(row, previous):
         math.degrees(math.atan2(abs(axis(parts[k])[2]), axis(parts[k])[0]))
         > TOL["open_deg"]
         for k in ("left", "right")
-    ) and all(stationary(previous["parts"][k], parts[k], dt) for k in PARTS)
+    ) and all(
+        stationary(previous["parts"][k], parts[k], dt, wire=k == "wire") for k in PARTS
+    )
 
 
 def integrity(audit):

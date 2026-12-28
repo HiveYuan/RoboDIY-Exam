@@ -45,7 +45,9 @@ Throughout the final 1 s, the tip depth must exceed 3.5 mm, the absolute axial g
 stay below 0.25 mm, the outer radial error below 0.95 mm and the angle below 3 degrees.
 Both arms must be open more than 2 degrees from vertical. All five parts must be detached
 from the robot and move slower than 0.005 m/s and 0.1 rad/s between consecutive 30 Hz
-poses. A robot or tool contact counts when the pair’s peak sum of normal force magnitudes
+poses. For the round cable, rotation measures the change in direction of its axis.
+Spin about that axis leaves both cable ends and the collision shape in place.
+A robot or tool contact counts when the pair’s peak sum of normal force magnitudes
 (`F`) exceeds 0.05 N. Opposing contact forces can cancel in the average net force (`N`)
 while the tool still grips a part. Require dynamic parts, gravity, all six joints enabled
 and no undeclared joints.
